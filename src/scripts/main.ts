@@ -7,15 +7,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ------------------------------------------------------------ navegação
 const nav = document.querySelector<HTMLElement>('[data-nav]');
-let lastY = scrollY;
+// cabeçalho sempre fixo e visível; só o fundo aparece depois que a página começa a rolar
 function onScroll() {
-  if (!nav) return;
-  const y = scrollY;
-  nav.classList.toggle('is-solid', y > 24);
-  const menuOpen = document.body.classList.contains('menu-open');
-  nav.classList.toggle('is-hidden', !menuOpen && y > 500 && y > lastY + 2);
-  if (y < lastY - 2 || y < 500) nav.classList.remove('is-hidden');
-  lastY = y;
+  nav?.classList.toggle('is-solid', scrollY > 24);
 }
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
