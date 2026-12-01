@@ -9,6 +9,7 @@ import { loadCrane } from './glbcrane.js';
 import { WEAR, weather } from './xct80.js';
 import { logoDecal } from './crane.js';
 import { canvasTex } from './kit.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const params = new URLSearchParams(location.search);
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
@@ -119,13 +120,48 @@ function blob(w, d, x, z, opacity) {
   return m;
 }
 function decal(tex, w, h) {
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 }));
+  return keep(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 })));
 }
+function keep(o) { o.userData.keep = true; return o; }
 const _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 function stretch(m, a, b) {
   _d.subVectors(b, a); const len = _d.length();
   m.position.copy(a).addScaledVector(_d, 0.5);
   m.quaternion.copy(_q.setFromUnitVectors(_up, _d.multiplyScalar(1 / (len || 1)))); m.scale.set(1, len, 1);
+}
+
+// ------------------------------------------------------------------ fusão de peças paradas
+// O modelo chega como ~470 peças: cada uma seria uma chamada de desenho (e outra na sombra).
+// Peças que se movem juntas e usam o mesmo material viram uma malha só.
+function toFloat(geo, matrix) {
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'normal']) {
+    const a = geo.attributes[k]; if (!a) continue;
+    const arr = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) { arr[i * 3] = a.getX(i); arr[i * 3 + 1] = a.getY(i); arr[i * 3 + 2] = a.getZ(i); }
+    g.setAttribute(k, new THREE.BufferAttribute(arr, 3));
+  }
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const n = geo.attributes.position.count;
+  g.setIndex(new THREE.BufferAttribute(geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i), 1));
+  return g.applyMatrix4(matrix);
+}
+function mergeChildren(container) {
+  const buckets = new Map();
+  for (const m of [...container.children]) {
+    if (!m.isMesh || m.userData.keep || Array.isArray(m.material)) continue;
+    m.updateMatrix();
+    if (!buckets.has(m.material)) buckets.set(m.material, []);
+    buckets.get(m.material).push(m);
+  }
+  for (const [mat, list] of buckets) {
+    if (list.length < 2) continue;
+    const merged = mergeGeometries(list.map((m) => toFloat(m.geometry, m.matrix)), false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = mesh.receiveShadow = true;
+    container.add(mesh);
+    list.forEach((m) => m.removeFromParent());
+  }
 }
 
 export function webglAvailable() {
@@ -142,15 +178,16 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;           // a sombra só é recalculada quando algo que a projeta se mexe
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.6;
-  new HDRLoader().load('/hdri/abandoned_tank_farm_01-1k.hdr', (hdr) => {
+  const envReady = new HDRLoader().loadAsync('/hdri/abandoned_tank_farm_01-1k.hdr').then((hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
     scene.environmentIntensity = 0.85; scene.environmentRotation.y = 2.2;
-  });
+  }).catch(() => {});
   const key = new THREE.DirectionalLight('#ffd2a8', 3.6);
   key.position.set(-8, 30, -22); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -176,7 +213,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   ropes.forEach((r) => (r.visible = false));
   let ready = false;
 
-  loadCrane().then(({ groups }) => {
+  Promise.all([loadCrane(), envReady]).then(async ([{ groups }]) => {
     // tudo é montado em coordenadas do arquivo (root ainda sem efeito até o 1º quadro)
     const put = (parent, mesh) => { parent.updateMatrixWorld(true); parent.attach(mesh); mesh.castShadow = true; mesh.receiveShadow = true; };
     root.rotation.y = 0; truck.updateMatrixWorld(true);
@@ -232,6 +269,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     for (const m of groups.body) { m.material = paintFor(m); put(body, m); }
     for (const [beamN, jackN, side] of OUTRIGGERS) {
       const beam = byName[beamN], jack = byName[jackN];
+      if (beam && jack) { keep(beam); keep(jack); }
       if (beam && jack) legs.push({ beam, jack, side, b0: beam.position.clone(), j0: jack.position.clone() });
     }
     // logotipo na lança (nos dois lados) e nas portas da cabine
@@ -265,8 +303,13 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     root.rotation.y = -Math.PI / 2;
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
-    ready = true; fit();
-    if (params.has('debug')) window.__hero = { scene, groups, wheels, legs };
+    for (const c of [body, boom, luff, hook]) mergeChildren(c);
+    fit();
+    // compila todos os shaders antes da entrada (senão cada material novo trava um quadro)
+    camera.position.copy(base.pos); camera.lookAt(base.tgt);
+    try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+    ready = true;
+    if (params.has('debug')) window.__hero = { scene, groups, wheels, legs, renderer };
   }).catch((e) => console.error('[guindaste] falhou ao carregar o modelo', e));
 
   // ---------------------------------------------------------------- câmera com enquadramento automático
@@ -274,7 +317,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   const VIEW_DIR = new THREE.Vector3(14, -0.4, -31).normalize();
   const FRONT = new THREE.Vector3(14.6, 0.3, -2.7), REAR = new THREE.Vector3(-16.4, 0.3, -2.7);
   const base = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
-  let dpr = Math.min(devicePixelRatio, 1.75);
+  let dpr = Math.min(devicePixelRatio, 2);
   const v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const project = (p) => v.copy(p).project(camera);
   function fit() {
@@ -300,7 +343,9 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     }
     base.tgt.copy(center); base.pos.copy(center).addScaledVector(VIEW_DIR, d);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+    dirty = true;
   }
+  let dirty = true;
   const ro = new ResizeObserver(fit); ro.observe(host); fit();
 
   // ---------------------------------------------------------------- animação
@@ -368,6 +413,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       if (l > ropeLen) hookPos.copy(headW).addScaledVector(d, ropeLen / l);
       if (hookPos.y > headW.y - 1.0) hookPos.y = headW.y - 1.0;
     }
+    const hookMoving = hookPos.distanceToSquared(hookPrev) > 1e-9;
     hook.position.copy(hookPos);
     ropes.forEach((r, i) => {
       const off = (i - 1.5) * 0.12;
@@ -381,6 +427,13 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     camera.position.y += -look.y * 0.5;
     camera.lookAt(base.tgt);
 
+    // desenha só quando há movimento: entrada, rolagem, gancho balançando ou câmera seguindo o mouse
+    const intro = t < T.luffB + 0.2;
+    const scrolling = Math.abs(scrollP - scrollS) > 1e-4;
+    const looking = Math.abs(pointer.x - look.x) + Math.abs(pointer.y - look.y) > 2e-3;
+    if (intro || scrolling || hookMoving || dirty || frames < 3) renderer.shadowMap.needsUpdate = true;
+    if (!(intro || scrolling || hookMoving || looking || dirty || frames < 3)) return;
+    dirty = false;
     renderer.render(scene, camera);
     if (++frames === 2) onReady();
     if (dt < 0.05 && frames > 30) {

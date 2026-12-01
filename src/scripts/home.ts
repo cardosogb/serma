@@ -28,5 +28,8 @@ async function start() {
   new IntersectionObserver(([e]) => truck.setVisible(e.isIntersecting)).observe(hero);
 }
 
-start();
-
+// o 3D só começa depois que a página carregou e o navegador ficou livre: a abertura (texto,
+// fontes, animação de entrada) não disputa processador com o carregamento do modelo
+const whenIdle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
+if (document.readyState === 'complete') whenIdle(start);
+else addEventListener('load', () => whenIdle(start), { once: true });
