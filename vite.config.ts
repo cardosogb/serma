@@ -11,7 +11,7 @@ function pages(dir = root, out: Record<string, string> = {}) {
     if (['node_modules', 'dist', 'public', 'assets-originais', '.git', '.claude', 'src', 'site', 'scripts'].includes(f)) continue;
     const p = join(dir, f);
     if (statSync(p).isDirectory()) pages(p, out);
-    else if (f.endsWith('.html') && f !== 'lab.html') out[relative(root, p).replace(/\.html$/, '').replace(/\\/g, '/')] = p;
+    else if (f.endsWith('.html') && !f.startsWith('lab')) out[relative(root, p).replace(/\.html$/, '').replace(/\\/g, '/')] = p;
   }
   return out;
 }

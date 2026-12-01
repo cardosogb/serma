@@ -426,6 +426,8 @@ a.contact-item:hover svg { transform: translateX(4px); }
 .socials a:hover { background: var(--orange); box-shadow: none; }
 .socials svg { width: 19px; height: 19px; }
 .footer__bottom { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--line-dark); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: rgba(255, 255, 255, .55); }
+.footer__credit { flex-basis: 100%; font-size: 12.5px; color: rgba(255, 255, 255, .4); }
+.footer__credit a { text-decoration: underline; text-underline-offset: .2em; }
 .footer__mark { position: absolute; right: -4vw; bottom: -6vw; width: 34vw; opacity: .035; pointer-events: none; }
 
 /* botão flutuante do WhatsApp */

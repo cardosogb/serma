@@ -34,7 +34,7 @@ const NOISE = `
     return mix(mix(mix(wh(i), wh(i+vec3(1,0,0)), f.x), mix(wh(i+vec3(0,1,0)), wh(i+vec3(1,1,0)), f.x), f.y),
                mix(mix(wh(i+vec3(0,0,1)), wh(i+vec3(1,0,1)), f.x), mix(wh(i+vec3(0,1,1)), wh(i+vec3(1,1,1)), f.x), f.y), f.z); }
   float wf(vec3 p){ return 0.5*wn(p) + 0.25*wn(p*2.07) + 0.125*wn(p*4.13); }`;
-function weather(mat, { dirt = 1, dust = 0.35, streak = 0.6, rough = 0.16 } = {}) {
+export function weather(mat, { dirt = 1, dust = 0.35, streak = 0.6, rough = 0.16 } = {}) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uOrigin = WEAR.uOrigin;
     sh.vertexShader = 'varying vec3 vWear;\nuniform vec3 uOrigin;\n' + sh.vertexShader.replace('#include <begin_vertex>',

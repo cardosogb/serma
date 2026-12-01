@@ -141,6 +141,7 @@ export function footer() {
     <div class="footer__bottom">
       <span>© ${year} ${SITE.razao}. Todos os direitos reservados.</span>
       <span>Serra · Espírito Santo · Brasil</span>
+      <span class="footer__credit">Modelo 3D do guindaste baseado em <a href="https://sketchfab.com/3d-models/mobile-crane-fb62f04101694627803d5a829b8893f0" target="_blank" rel="noopener">“Mobile crane”</a> de <a href="https://sketchfab.com/l.ferniot" target="_blank" rel="noopener">l.ft</a>, licença <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Ambiente HDRI: Poly Haven (CC0)</span>
     </div>
   </div>
 </footer>

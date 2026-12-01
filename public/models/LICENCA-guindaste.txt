@@ -1,0 +1,11 @@
+Model Information:
+* title:	Mobile crane
+* source:	https://sketchfab.com/3d-models/mobile-crane-fb62f04101694627803d5a829b8893f0
+* author:	l.ft (https://sketchfab.com/l.ferniot)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Mobile crane" (https://sketchfab.com/3d-models/mobile-crane-fb62f04101694627803d5a829b8893f0) by l.ft (https://sketchfab.com/l.ferniot) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

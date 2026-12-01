@@ -6,7 +6,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 async function start() {
   if (!hero || !canvas) return;
-  const { createCornerTruck, webglAvailable } = await import('../three/corner.js');
+  const { createCornerTruck, webglAvailable } = await import('../three/corner-glb.js');
   if (!webglAvailable()) { hero.classList.add('hero--photo'); return; }
   let truck: ReturnType<typeof createCornerTruck>;
   try {
