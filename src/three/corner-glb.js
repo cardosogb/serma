@@ -445,7 +445,9 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     const intro = t < T.luffB + 0.2;
     const scrolling = Math.abs(scrollP - scrollS) > 1e-4;
     const looking = Math.abs(pointer.x - look.x) + Math.abs(pointer.y - look.y) > 2e-3;
-    if (intro || scrolling || hookMoving || dirty || frames < 3) renderer.shadowMap.needsUpdate = true;
+    // sombra: na entrada e ao rolar, um quadro sim outro não (o atraso de 1/60 s não se vê); o balanço
+    // do gancho sozinho não recalcula (a sombra dele é mínima)
+    if (dirty || frames < 3 || ((intro || scrolling) && frames % 2 === 0)) renderer.shadowMap.needsUpdate = true;
     if (!(intro || scrolling || hookMoving || looking || dirty || frames < 3)) return;
     dirty = false;
     renderer.render(scene, camera);
