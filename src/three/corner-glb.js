@@ -10,6 +10,7 @@ import { WEAR, weather } from './xct80.js';
 import { logoDecal } from './crane.js';
 import { canvasTex } from './kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
 const params = new URLSearchParams(location.search);
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
@@ -22,8 +23,8 @@ const LUFF = THREE.MathUtils.degToRad(40);   // lança na diagonal: o logo conti
 
 // pontos do modelo (coordenadas do arquivo: frente em -Z, Y para cima)
 const P_BOOM = new THREE.Vector3(0.12, 5.0, 10.7);     // pino da lança
-const P_LUFF_BASE = new THREE.Vector3(0.2, 4.28, 4.75); // pé do cilindro de levantamento
-const P_LUFF_TIP = new THREE.Vector3(0.2, 4.18, -3.7);  // onde o cilindro encaixa na lança
+const P_LUFF_BASE = new THREE.Vector3(0.2, 4.23, 4.48); // olhal traseiro do cilindro (medido na malha)
+const P_LUFF_TIP = new THREE.Vector3(0.2, 4.12, -3.58); // olhal dianteiro, preso na lança (medido na malha)
 const P_HEAD = new THREE.Vector3(0.12, 6.35, -16.0);    // roldanas da cabeça
 const OUTRIGGERS = [                                     // viga, macaco, lado (-1 = -X)
   ['Cylinder566_0', 'Cylinder567_0', -1], ['Cylinder564_0', 'Cylinder565_0', -1],
@@ -284,10 +285,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       if (beam && jack) legs.push({ beam, jack, side, b0: beam.position.clone(), j0: jack.position.clone() });
     }
     // logotipo na lança (nos dois lados) e nas portas da cabine
-    const big = logoDecal(1024, 220);
     for (const sd of [-1, 1]) {
-      const d = decal(big, 9.5, 2.05); d.position.set(sd < 0 ? -1.105 - P_BOOM.x : 1.345 - P_BOOM.x, 5.55 - P_BOOM.y, -4.5 - P_BOOM.z);
-      d.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; boom.add(d);
     }
     root.add(blob(6.5, 36, 0.2, 0, 0.55));
     // faixa zebrada na borda do deck, nos dois lados
@@ -311,6 +309,28 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     // telefone e site na lateral da superestrutura (lado da câmera)
     const tel = decal(textDecal([['(27) 3203-4050', 84, 800], ['sermavil.com.br', 52, 600]], 640, 220), 3.2, 1.1);
     tel.position.set(-2.435, 5.6, 9.9); tel.rotation.y = -Math.PI / 2; body.add(tel);
+    // logos "adesivados": projetados sobre a malha da lataria (DecalGeometry), acompanham o relevo
+    // das chapas e recebem a mesma luz da pintura. O vinil vale para o painel atrás da cabine e para os
+    // dois lados da lança.
+    const vinyl = new THREE.MeshPhysicalMaterial({ map: logoDecal(1024, 250), transparent: true, depthWrite: false, roughness: 0.38, clearcoat: 0.35,
+      polygonOffset: true, polygonOffsetFactor: -4 });
+    const stick = (parent, at, side, w, h) => {
+      const rot = new THREE.Euler(0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0), size = new THREE.Vector3(w, h, 0.9);
+      const zone = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(1.4, h + 0.4, w + 0.4));
+      truck.updateMatrixWorld(true);
+      const inv = parent.matrixWorld.clone().invert();
+      for (const m of [...parent.children]) {
+        if (!m.isMesh || (m.material !== paint && m.material !== cabPaint)) continue;
+        if (!new THREE.Box3().setFromObject(m).intersectsBox(zone)) continue;
+        const g = new DecalGeometry(m, at, rot, size);
+        if (!g.attributes.position.count) continue;
+        g.applyMatrix4(inv);                           // a projeção sai em coordenadas do mundo
+        const d = keep(new THREE.Mesh(g, vinyl)); d.receiveShadow = true; d.renderOrder = 3; parent.add(d);
+      }
+    };
+    stick(body, new THREE.Vector3(-2.6, 3.8, -8.35), -1, 4.5, 1.1);       // painel atrás da cabine (emenda das chapas entre o nome e a frase)
+    stick(boom, new THREE.Vector3(-1.1, 5.78, -4.6), -1, 8.0, 1.95);       // lança, lado da câmera
+    stick(boom, new THREE.Vector3(1.35, 5.78, -4.6), 1, 8.0, 1.95);        // lança, outro lado
     root.rotation.y = -Math.PI / 2;
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
@@ -356,6 +376,8 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       center.addScaledVector(right, -((goal.fx * 2 - 1) - p.x) * halfW).addScaledVector(up, -((1 - goal.fy * 2) - p.y) * halfH);
     }
     base.tgt.copy(center); base.pos.copy(center).addScaledVector(VIEW_DIR, d);
+    // ?cam=x,y,z&look=x,y,z: câmera de inspeção (só para verificar detalhes do modelo)
+    if (params.has('cam')) { base.pos.set(...params.get('cam').split(',').map(Number)); base.tgt.set(...(params.get('look') || '0,4,0').split(',').map(Number)); camera.fov = Number(params.get('fov') || 30); camera.updateProjectionMatrix(); }
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     dirty = true;
   }

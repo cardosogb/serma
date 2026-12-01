@@ -56,6 +56,7 @@ const zebra = new THREE.MeshStandardMaterial({ map: zebraTex, roughness: 0.45 })
 
 // ------------------------------------------------------------------ logotipo (svg -> canvas)
 // O logo original é desenhado numa textura assim que carrega; até lá fica um wordmark em texto.
+const SVG_CACHE = {};
 export function logoDecal(w, h, { dark = true, pad = 0.04 } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -71,15 +72,36 @@ export function logoDecal(w, h, { dark = true, pad = 0.04 } = {}) {
     tex.needsUpdate = true;
   };
   drawText();
-  const img = new Image();
-  img.onload = () => {
+  // O SVG do logo traz a frase "LOCAÇÃO DE GUINDASTE E TRANSPORTE" como <text> em Exo 2; dentro de uma
+  // imagem o navegador não carrega fontes externas e ela sai em outra fonte, larga e cortada. Então o
+  // texto é retirado do SVG e a frase é desenhada aqui com a Exo 2 do site, ajustada à largura do nome.
+  const url = dark ? '/brand/logo.svg' : '/brand/logo-branco.svg';
+  (SVG_CACHE[url] ||= fetch(url).then((r) => r.text())).then(async (svg) => {
+    const m = /<text[^>]*transform="translate\(([\d.]+) ([\d.]+)\)"[^>]*fill="([^"]+)"[^>]*>[\s\S]*?<\/text>/.exec(svg);
+    const clean = svg.replace(/<text[\s\S]*?<\/text>/g, '');
+    const vb = /viewBox="([\d.\s-]+)"/.exec(svg)?.[1].trim().split(/\s+/).map(Number) || [0, 0, 339, 87];
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([clean], { type: 'image/svg+xml' }));
+    await img.decode().catch(() => {});
+    if (!img.naturalWidth) return;
+    await document.fonts?.load('400 20px "Exo 2 Variable"').catch(() => {});
+    const iw = vb[2], ih = vb[3];
+    const k = Math.min((w * (1 - 2 * pad)) / iw, (h * 0.92) / ih), ox = w * pad, oy = (h - ih * k) / 2;
     g.clearRect(0, 0, w, h);
-    const s = Math.min((w * (1 - 2 * pad)) / img.width, (h * 0.92) / img.height);
-    g.drawImage(img, w * pad, (h - img.height * s) / 2, img.width * s, img.height * s);
+    g.drawImage(img, ox, oy, iw * k, ih * k);
+    if (m) {
+      const tx = Number(m[1]), ty = Number(m[2]), target = (iw - tx - 1) * k;
+      g.fillStyle = m[3]; g.textBaseline = 'alphabetic';
+      let fs = 14 * k;
+      g.font = `500 ${fs}px "Exo 2 Variable", "Exo 2", sans-serif`;
+      const tw = g.measureText('LOCAÇÃO DE GUINDASTE E TRANSPORTE').width;
+      if ('letterSpacing' in g && tw < target) g.letterSpacing = `${(target - tw) / 32}px`;   // espaçamento como no logo original
+      else if (tw > target) { fs *= target / tw; g.font = `500 ${fs}px "Exo 2 Variable", "Exo 2", sans-serif`; }
+      g.fillText('LOCAÇÃO DE GUINDASTE E TRANSPORTE', ox + tx * k, oy + ty * k);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+    }
     tex.needsUpdate = true;
-  };
-  img.src = dark ? '/brand/logo.svg' : '/brand/logo-branco.svg';
-  document.fonts?.ready.then(() => { if (!img.complete) drawText(); });
+  });
   return tex;
 }
 

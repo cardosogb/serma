@@ -24,6 +24,8 @@ l.load('/models/guindaste.glb', (g) => {
   const v = (p.get('v') || '30,10,30').split(',').map(Number);
   cam.position.set(...v); cam.lookAt(0, 3, 0);
   r.render(scene, cam); window.__ready = true;
+  window.__verts = (name, zmin) => { const o = g.scene.getObjectByName(name); if (!o) return null; const pos = o.geometry.attributes.position, v = new THREE.Vector3(), out = [];
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (v.z >= zmin) out.push([+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)]); } return out; };
   window.__parts = []; g.scene.updateMatrixWorld(true);
   g.scene.traverse((o) => { if (!o.isMesh) return; const b = new THREE.Box3().setFromObject(o); window.__parts.push([o.name, o.parent?.name, +b.min.x.toFixed(2), +b.min.y.toFixed(2), +b.min.z.toFixed(2), +b.max.x.toFixed(2), +b.max.y.toFixed(2), +b.max.z.toFixed(2), o.geometry.index ? o.geometry.index.count / 3 : 0, o.material.name]); });
 });
