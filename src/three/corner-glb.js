@@ -36,6 +36,55 @@ const steel = new THREE.MeshStandardMaterial({ color: '#9ea4ab', roughness: 0.28
 const interior = new THREE.MeshStandardMaterial({ color: '#1a1b20', roughness: 0.8 });
 const hookMat = weather(new THREE.MeshStandardMaterial({ color: '#d9591f', roughness: 0.48, metalness: 0.2 }), { dirt: 0.4 });
 const cable = new THREE.MeshStandardMaterial({ color: '#2b2b2e', roughness: 0.45, metalness: 0.85 });
+const navy = weather(new THREE.MeshPhysicalMaterial({ color: '#2e2868', roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25 }), { dust: 0.4 });
+const red = weather(new THREE.MeshStandardMaterial({ color: '#c4232a', roughness: 0.42, metalness: 0.25 }), { dirt: 0.3 });
+const black = new THREE.MeshStandardMaterial({ color: '#0d0e11', roughness: 0.4, metalness: 0.3 });
+const tail = new THREE.MeshStandardMaterial({ color: '#ff3b2e', emissive: '#ff2a1a', emissiveIntensity: 1.6, roughness: 0.3 });
+const headlamp = new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff4de', emissiveIntensity: 1.4, roughness: 0.2 });
+// insulfilm: vidro fumê escuro que reflete o céu (o modelo só tem as aberturas das janelas)
+const tint = new THREE.MeshPhysicalMaterial({ color: '#0a0e15', roughness: 0.04, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.03,
+  envMapIntensity: 1.8, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+// listras de segurança vermelho/branco, desenhadas pela posição (não depende do UV do modelo)
+const stripes = weather(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45 }), { dirt: 0.5 });
+{
+  const prev = stripes.onBeforeCompile;
+  stripes.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float zz = step(0.5, fract((vWear.x + vWear.y + vWear.z) * 2.6));
+      diffuseColor.rgb *= mix(vec3(0.93, 0.92, 0.89), vec3(0.77, 0.14, 0.16), zz);`);
+  };
+  stripes.customProgramCacheKey = () => 'stripes';
+}
+// cabine em dois tons: marinho embaixo, filete turquesa na divisa, branco em cima (pela altura)
+const cabPaint = weather(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.34, clearcoat: 0.45, clearcoatRoughness: 0.28 }));
+{
+  const prev = cabPaint.onBeforeCompile;
+  cabPaint.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float yy = vWear.y;
+      vec3 cWhite = vec3(0.91, 0.9, 0.87), cNavy = vec3(0.027, 0.024, 0.14), cTeal = vec3(0.05, 0.4, 0.44);
+      vec3 cc = yy < 2.28 ? cNavy : yy < 2.36 ? cTeal : cWhite;
+      diffuseColor.rgb *= cc;`);
+  };
+  cabPaint.customProgramCacheKey = () => 'cab2tone';
+}
+const zebraTex = canvasTex(512, 64, (g, w, h) => {
+  g.fillStyle = '#efede8'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4232a';
+  for (let x = -h; x < w + h; x += 44) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 22, h); g.lineTo(x + 22 + h, 0); g.lineTo(x + h, 0); g.fill(); }
+});
+zebraTex.wrapS = THREE.RepeatWrapping;
+const chevronTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#efede8'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4232a';
+  for (let y = -h; y < h * 2; y += 92) { g.beginPath(); g.moveTo(0, y); g.lineTo(w / 2, y + 60); g.lineTo(w, y); g.lineTo(w, y + 44); g.lineTo(w / 2, y + 104); g.lineTo(0, y + 44); g.fill(); }
+});
+function textDecal(lines, w, h, color = '#2e2868') {
+  return canvasTex(w, h, (g) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = color; g.textBaseline = 'middle';
+    lines.forEach(([txt, size, weight], i) => { g.font = `${weight} ${size}px "Exo 2 Variable", "Exo 2", sans-serif`; g.fillText(txt, 8, h * (i + 0.5) / lines.length); });
+  });
+}
 
 // roda: o arquivo tem aro e pneu na mesma malha, com vértices compartilhados na fronteira. Cada
 // triângulo vai para o grupo "aro" ou "pneu" pelo raio do seu centro, e cada grupo ganha um material.
@@ -137,14 +186,28 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     const byName = {};
     for (const [g, list] of Object.entries(groups)) for (const m of list) byName[m.name] = m;
     // pintura: o arquivo usa um material só; aqui cada peça ganha o seu
-    const CAB = new THREE.Box3(new THREE.Vector3(-2.7, 0.6, -14.5), new THREE.Vector3(3.1, 4.6, -10.8));
+    const CAB = new THREE.Box3(new THREE.Vector3(-2.75, 0.6, -14.6), new THREE.Vector3(3.15, 4.7, -10.5));
+    const NAMED = {
+      Cube652_0: navy,                                                     // contrapeso
+    };
+    const RED_HEAD = /^(Cylinder0(09|22|47|48|49|50|51|52|53|54))_0$/;     // roldanas e placas da cabeça
+    const TAIL = /^(Sphere0(0[6-9]|1[01])|Cube58[02]|Cube579)_0$/;         // lanternas traseiras
+    const HEAD = /^Sphere0(4[5-9]|50)_0$/;                                 // faróis do para-choque
+    const BEAMS = /^Cylinder56[0246]_0$/;                                  // vigas das patolas
     const paintFor = (m) => {
       const b = new THREE.Box3().setFromObject(m), s = b.getSize(new THREE.Vector3());
+      if (NAMED[m.name]) return NAMED[m.name];
+      if (RED_HEAD.test(m.name)) return red;
+      if (TAIL.test(m.name)) return tail;
+      if (HEAD.test(m.name)) return headlamp;
+      if (BEAMS.test(m.name)) return stripes;
+      if (CAB.intersectsBox(b) && (b.min.x < -2.55 || b.max.x > 2.92) && b.min.y > 2.9) return black;   // retrovisores
       if (m.material?.name && m.material.name !== 'Cube.844_0') return interior;     // assentos e afins
       if (Math.max(s.x, s.y, s.z) < 0.35 && Math.min(s.x, s.y, s.z) < 0.08) return steel; // pinos, parafusos, alças
-      const inCab = CAB.containsBox(b);
+      const inCab = CAB.containsPoint(b.getCenter(new THREE.Vector3()));
       if (!inCab && b.max.y < 2.62) return dark;                                       // tudo abaixo do deck
       if (inCab && b.max.y < 1.25) return dark;                                        // para-choque
+      if (inCab) return cabPaint;                                                       // carroceria da cabine em dois tons
       return paint;
     };
     for (const m of groups.wheel) {
@@ -179,10 +242,36 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     for (const sd of [-1, 1]) {
       const d = decal(big, 9.5, 2.05); d.position.set(sd < 0 ? -1.105 - P_BOOM.x : 1.345 - P_BOOM.x, 5.55 - P_BOOM.y, -4.5 - P_BOOM.z);
       d.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; boom.add(d);
-      const door = decal(logoDecal(512, 128), 1.25, 0.31); door.position.set(sd < 0 ? -2.62 : 2.99, 1.55, -12.6);
-      door.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(door);
     }
     root.add(blob(6.5, 36, 0.2, 0, 0.55));
+    // insulfilm: caixas de vidro fumê por dentro das cabines; aparecem só onde há janela
+    const glassBox = (x0, x1, y0, y1, z0, z1, parent) => {
+      const g = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), tint);
+      g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.renderOrder = 2; parent.add(g); return g;
+    };
+    glassBox(-2.48, 2.85, 2.72, 4.36, -14.02, -11.1, body);              // cabine do motorista
+    glassBox(-2.36, -1.0, 4.42, 7.08, 6.02, 9.55, body);                  // cabine do operador
+    // faixa zebrada na borda do deck, nos dois lados
+    for (const sd of [-1, 1]) {
+      const t = zebraTex.clone(); t.repeat.set(34, 1); t.needsUpdate = true;
+      const st = decal(t, 25.9, 0.16); st.material.transparent = false;
+      st.position.set(sd < 0 ? -2.525 : 2.905, 2.86, 2.05); st.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(st);
+    }
+    // chevron na cabeça da lança e logo branco no contrapeso e nas portas (sobre o marinho)
+    for (const sd of [-1, 1]) {
+      const c = decal(chevronTex, 0.95, 1.5); c.material.transparent = false;
+      c.position.set((sd < 0 ? -0.84 : 1.08) - P_BOOM.x, 5.9 - P_BOOM.y, -15.75 - P_BOOM.z); c.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; boom.add(c);
+    }
+    const white = logoDecal(1024, 256, { dark: false });
+    const cw = decal(white, 3.6, 0.9); cw.position.set(0.19, 5.2, 12.565); body.add(cw);
+    for (const sd of [-1, 1]) {
+      const cs = decal(white, 0.95, 0.24); cs.position.set(sd < 0 ? -2.415 : 2.795, 5.75, 12.0); cs.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(cs);
+      const door = decal(logoDecal(512, 128, { dark: false }), 1.25, 0.31); door.position.set(sd < 0 ? -2.62 : 2.99, 1.55, -12.6);
+      door.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(door);
+    }
+    // telefone e site na lateral da superestrutura (lado da câmera)
+    const tel = decal(textDecal([['(27) 3203-4050', 84, 800], ['sermavil.com.br', 52, 600]], 640, 220), 3.2, 1.1);
+    tel.position.set(-2.435, 5.6, 9.9); tel.rotation.y = -Math.PI / 2; body.add(tel);
     root.rotation.y = -Math.PI / 2;
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
