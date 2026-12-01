@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10.409" height="20.045" viewBox="0 0 10.409 20.045">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Retângulo_121" data-name="Retângulo 121" width="10.409" height="20.045" fill="none"/>
+    </clipPath>
+  </defs>
+  <g id="Grupo_6" data-name="Grupo 6" transform="translate(0)">
+    <g id="Grupo_5" data-name="Grupo 5" transform="translate(0 0)" clip-path="url(#clip-path)">
+      <path id="Caminho_18" data-name="Caminho 18" d="M3.091,20.045l-.059-9.157H0V7.327H3.091c.07-2.006-.372-4.218,1.037-5.87C5.267.121,6.891-.043,8.552.008l1.759.119.1.059v3.15H8.237a2.051,2.051,0,0,0-.978.313,1.506,1.506,0,0,0-.489.959v2.72h3.463l-.411,3.561H6.77v9.157Z" transform="translate(0 0)" fill="#fff"/>
+    </g>
+  </g>
+</svg>

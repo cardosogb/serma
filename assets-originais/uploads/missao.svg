@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="Grupo_77" data-name="Grupo 77" width="78" height="79.107" viewBox="0 0 78 79.107">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Retângulo_172" data-name="Retângulo 172" width="78" height="79.107" fill="none"></rect>
+    </clipPath>
+  </defs>
+  <path id="Caminho_54" data-name="Caminho 54" d="M5.967,60.61V18.5L18.5,5.967H59.5L72.033,18.5V60.61L59.5,73.141H18.5ZM16.026,0,0,16.026V63.082L16.026,79.107H61.974L78,63.082V16.026L61.974,0Z" fill="#2e2868"></path>
+  <path id="Caminho_55" data-name="Caminho 55" d="M121.6,134.41H91.36L80.493,123.543V92.6L91.36,81.73H121.6L132.466,92.6v30.947Zm-27.768-5.967h25.3l7.371-7.371v-26L119.128,87.7h-25.3L86.46,95.068v26Z" transform="translate(-67.479 -68.516)" fill="#2e2868"></path>
+  <g id="Grupo_76" data-name="Grupo 76">
+    <g id="Grupo_75" data-name="Grupo 75" clip-path="url(#clip-path)">
+      <path id="Caminho_56" data-name="Caminho 56" d="M191.581,198.6H178.5l-4.3-4.3V180.9l4.3-4.3h13.08l4.3,4.3v13.413l-4.3,4.3" transform="translate(-146.041 -148.048)" fill="#2e2868"></path>
+      <path id="Caminho_57" data-name="Caminho 57" d="M3.556,303.587.362,300.222l27.67-26.26H14.058v-4.639h25.6Z" transform="translate(-0.304 -225.781)" fill="#2e2868"></path>
+      <rect id="Retângulo_171" data-name="Retângulo 171" width="4.639" height="18.008" transform="translate(31.223 45.862)" fill="#2e2868"></rect>
+    </g>
+  </g>
+</svg>

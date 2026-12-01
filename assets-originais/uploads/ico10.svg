@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="Grupo_100" data-name="Grupo 100" width="66" height="67.27" viewBox="0 0 66 67.27">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Retângulo_191" data-name="Retângulo 191" width="66" height="67.27" fill="none"></rect>
+    </clipPath>
+  </defs>
+  <g id="Grupo_99" data-name="Grupo 99" clip-path="url(#clip-path)">
+    <path id="Caminho_107" data-name="Caminho 107" d="M353.687,14.314h-9.23l-2.368-2.368V2.717L344.457.349h9.23l2.368,2.368v9.23l-2.368,2.368" transform="translate(-296.656 -0.303)" fill="#3eabb5"></path>
+    <path id="Caminho_108" data-name="Caminho 108" d="M353.4,14.059h-9.268l-.014-.014-2.381-2.381V2.4l.014-.014L344.135,0H353.4l.014.014L355.8,2.4v9.268l-.014.014Zm-9.23-.093h9.191l2.341-2.341V2.434L353.365.094h-9.191l-2.341,2.341v9.191Z" transform="translate(-296.353 -0.001)" fill="#3eabb5"></path>
+    <path id="Caminho_109" data-name="Caminho 109" d="M318.519,177.248h-25.1l-1.033-1.033V148.653l.277-.7,4.649-4.993.756-.329h15.8l.756.329,4.649,4.993.277.7v27.562Zm-24.07-2.065h23.038V149.059l-4.066-4.367H298.514l-4.066,4.367Z" transform="translate(-253.551 -123.685)" fill="#3eabb5"></path>
+    <path id="Caminho_110" data-name="Caminho 110" d="M61.3,117.519h-9.23l-2.368-2.368v-9.23l2.368-2.368H61.3l2.368,2.368v9.23L61.3,117.519" transform="translate(-43.104 -89.801)" fill="#3eabb5"></path>
+    <path id="Caminho_111" data-name="Caminho 111" d="M61.02,117.264H51.752l-.014-.014-2.381-2.381V105.6l.014-.014,2.381-2.381H61.02l.014.014,2.381,2.381v9.268l-.014.014Zm-9.23-.093h9.192l2.341-2.341v-9.191L60.982,103.3H51.79l-2.341,2.341v9.191Z" transform="translate(-42.802 -89.499)" fill="#3eabb5"></path>
+    <path id="Caminho_112" data-name="Caminho 112" d="M26.136,280.453H1.033L0,279.42V251.858l.277-.7,4.649-4.993.756-.329h15.8l.756.329,4.649,4.993.277.7V279.42Zm-24.07-2.065H25.1V252.264L21.037,247.9H6.131l-4.066,4.367Z" transform="translate(0 -213.183)" fill="#3eabb5"></path>
+  </g>
+</svg>

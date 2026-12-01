@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="Grupo_79" data-name="Grupo 79" width="78" height="49.669" viewBox="0 0 78 49.669">
+  <defs>
+    <clipPath id="clip-path">
+      <rect id="Retângulo_173" data-name="Retângulo 173" width="78" height="49.669" fill="none"></rect>
+    </clipPath>
+  </defs>
+  <g id="Grupo_78" data-name="Grupo 78" clip-path="url(#clip-path)">
+    <path id="Caminho_58" data-name="Caminho 58" d="M211.177,117.225H198.133l-4.284-4.284V99.566l4.284-4.284h13.044l4.284,4.284v13.376l-4.284,4.284" transform="translate(-165.715 -81.454)" fill="#2e2868"></path>
+    <path id="Caminho_59" data-name="Caminho 59" d="M61.736,49.669H16.178L0,33.491l.055-17.1L16.162,0h45.63L78,16.208V33.4Zm-43.094-5.95H59.271L72.05,30.94V18.673L59.327,5.95H18.658L6,18.835l-.04,12.2Z" fill="#2e2868"></path>
+  </g>
+</svg>
