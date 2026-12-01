@@ -1,0 +1,41 @@
+{
+  "_fonte": "Fichas técnicas publicadas em sermavil.com.br (páginas de Locação de Guindastes e Transporte de Cargas), dez/2026. Não inventar valores.",
+  "categorias": [
+    { "id": "guindastes", "nome": "Guindastes", "resumo": "Autopropelidos de 30 a 250 t" },
+    { "id": "guindautos", "nome": "Guindautos", "resumo": "Articulados e telescópicos de 6,2 a 26 t" },
+    { "id": "empilhadeiras", "nome": "Empilhadeiras", "resumo": "De 3,3 a 16 t" },
+    { "id": "carretas", "nome": "Carretas", "resumo": "Pranchas, carga seca, extensiva e lagartixa" }
+  ],
+  "itens": [
+    { "cat": "guindastes", "marca": "Madal Palfinger", "modelo": "MD 300L", "img": "madal-md-300l", "cap": 30, "specs": [["Capacidade nominal", "30 t"], ["Lança principal", "10,5 – 32,1 m"], ["Lança total", "52,1 m"]] },
+    { "cat": "guindastes", "marca": "Luna ALG", "modelo": "GT 35/30 BR", "img": "luna-gt-35-30", "cap": 35, "specs": [["Capacidade nominal", "35 t"], ["Lança principal", "9,4 – 29,2 m"], ["Lança total", "44,2 m"]] },
+    { "cat": "guindastes", "marca": "Zoomlion", "modelo": "ZMC75", "img": "zoomlion-zmc75", "cap": 75, "specs": [["Capacidade nominal", "75 t"], ["Lança principal", "11,6 – 44 m"], ["Lança total", "60 m"]] },
+    { "cat": "guindastes", "marca": "XCMG", "modelo": "XCT80_BR", "img": "xcmg-xct80", "cap": 80, "specs": [["Capacidade nominal", "80 t"], ["Lança principal", "12,4 – 48 m"], ["Lança total", "65,5 m"]] },
+    { "cat": "guindastes", "marca": "Zoomlion", "modelo": "ZMC85", "img": "zoomlion-zmc85", "cap": 85, "specs": [["Capacidade nominal", "85 t"], ["Lança principal", "12 – 46 m"], ["Lança total", "62 m"]] },
+    { "cat": "guindastes", "marca": "Sany", "modelo": "STC1200T7", "img": "sany-stc1200t7", "cap": 120, "specs": [["Capacidade nominal", "120 t"], ["Lança principal", "12,9 – 68,2 m"], ["Lança total", "95,2 m"]] },
+    { "cat": "guindastes", "marca": "XCMG", "modelo": "XCA160BRI", "img": "xcmg-xca160", "cap": 160, "specs": [["Capacidade nominal", "160 t"], ["Lança principal", "14 – 75 m"], ["Lança total", "104,6 m"]] },
+    { "cat": "guindastes", "marca": "XCMG", "modelo": "XCA250_BRII", "img": "xcmg-xca250", "cap": 250, "specs": [["Capacidade nominal", "250 t"], ["Lança principal", "13,4 – 73 m"], ["Lança total", "112,2 m"]] },
+
+    { "cat": "guindautos", "marca": "Luna ALG", "modelo": "LN 130TM BR", "tipo": "Guindaste hidráulico telescópico traseiro", "img": "luna-ln-130tm", "cap": 26, "specs": [["Capacidade nominal", "26 t"], ["Lança principal", "5,9 – 12,5 m"], ["Lança total", "17,6 m"]] },
+    { "cat": "guindautos", "marca": "Madal Palfinger", "modelo": "PKB 15500", "img": "palfinger-pkb-15500", "cap": 6.2, "specs": [["Capacidade nominal", "6,2 t"], ["Lança total", "2,3 – 18,7 m"]] },
+    { "cat": "guindautos", "marca": "Madal Palfinger", "modelo": "PK 32080", "img": "palfinger-pk-32080", "cap": 8.5, "specs": [["Capacidade nominal", "8,5 t"], ["Lança total", "2,1 – 21 m"]] },
+    { "cat": "guindautos", "marca": "Madal Palfinger", "modelo": "MD 45007", "img": "madal-md-45007", "cap": 10.9, "specs": [["Capacidade nominal", "10,9 t"], ["Lança total", "4,18 – 17,51 m"]] },
+    { "cat": "guindautos", "marca": "Madal Palfinger", "modelo": "PK 38502", "img": "palfinger-pk-38502", "cap": 13, "specs": [["Capacidade nominal", "13 t"], ["Lança total", "4,3 – 23,1 m"]] },
+    { "cat": "guindautos", "marca": "Madal Palfinger", "modelo": "MD 480", "img": "palfinger-md-480", "cap": 14.6, "specs": [["Capacidade nominal", "14,6 t"], ["Lança total", "3,3 – 19,7 m"]] },
+
+    { "cat": "empilhadeiras", "marca": "Hyundai", "modelo": "33D-7", "img": "hyundai-33d-7", "cap": 3.3, "specs": [["Capacidade nominal", "3,3 t"]] },
+    { "cat": "empilhadeiras", "marca": "Hyundai", "modelo": "45DS-7", "img": "hyundai-45ds-7", "cap": 4.5, "specs": [["Capacidade nominal", "4,5 t"]] },
+    { "cat": "empilhadeiras", "marca": "Hyundai", "modelo": "160D-7E", "img": "hyundai-160d-7e", "cap": 16, "specs": [["Capacidade nominal", "16 t"]] },
+    { "cat": "empilhadeiras", "marca": "Zoomlion", "modelo": "FD160", "img": "zoomlion-fd160", "cap": 16, "specs": [["Capacidade nominal", "16 t"]] },
+
+    { "cat": "carretas", "marca": "Prancha rebaixada", "modelo": "3 eixos", "img": "prancha-rebaixada-3-eixos", "cap": 45, "specs": [["Capacidade de carga", "45 t"], ["Comprimento total", "11,5 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Prancha rebaixada", "modelo": "Pescoço removível · 4 eixos", "img": "prancha-rebaixada-pescoco-4-eixos", "cap": 62.2, "specs": [["Capacidade de carga", "62,2 t"], ["Comprimento total", "14,5 m"], ["Eixos", "4"]] },
+    { "cat": "carretas", "marca": "Prancha reta", "modelo": "3 eixos", "img": "prancha-reta-3-eixos", "cap": 52.5, "specs": [["Capacidade de carga", "52,5 t"], ["Comprimento total", "12,5 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Prancha reta", "modelo": "4 eixos", "img": "prancha-reta-4-eixos", "cap": 75, "specs": [["Capacidade de carga", "75 t"], ["Comprimento total", "14,5 m"], ["Eixos", "4"]] },
+    { "cat": "carretas", "marca": "Carga seca", "modelo": "8 m", "img": "carga-seca-8m", "cap": 35, "specs": [["Capacidade de carga", "35 t"], ["Comprimento total", "8 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Carga seca", "modelo": "12 m", "img": "carga-seca-12m", "cap": 35, "specs": [["Capacidade de carga", "35 t"], ["Comprimento total", "12 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Carga seca", "modelo": "14 m", "img": "carga-seca-14m", "cap": 35, "specs": [["Capacidade de carga", "35 t"], ["Comprimento total", "14 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Extensiva", "modelo": "15 – 23 m", "img": "extensiva", "cap": 35, "specs": [["Capacidade de carga", "35 t"], ["Comprimento total", "15 – 23 m"], ["Eixos", "3"]] },
+    { "cat": "carretas", "marca": "Lagartixa", "modelo": "16 m", "img": "lagartixa", "cap": 27, "specs": [["Capacidade de carga", "27 t"], ["Comprimento total", "16 m"], ["Eixos", "3"]] }
+  ]
+}

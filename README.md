@@ -1,0 +1,37 @@
+# Site Sermavil
+
+Site estático da Sermavil Locação de Guindastes e Transporte (Serra/ES), com hero 3D em Three.js.
+
+## Rodar
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+npm run build      # gera dist/ (HTML estático, pronto pra qualquer hospedagem)
+npm run preview    # serve dist/ em http://127.0.0.1:4173
+```
+
+## Estrutura
+
+| Caminho | O que é |
+| --- | --- |
+| `index.html`, `quem-somos/`, `solucoes/...`, `frota/`, `crencas-e-valores/`, `contato/`, `404.html` | Páginas (mesmas URLs do site antigo, pra não perder SEO) |
+| `site/layout.ts` | Cabeçalho, rodapé, cards da frota, CTA, dados de contato (`SITE`). Montados no build. |
+| `src/data/frota.json` | Fichas técnicas da frota (fonte: site antigo). Editar aqui atualiza todas as páginas. |
+| `src/three/crane.js` | Guindaste 3D (modelo XCT80 feito em código), pátio e coreografia do scroll |
+| `src/three/hero.js` | Renderizador, pós-processamento, níveis de qualidade e câmera |
+| `src/three/env.js`, `kit.js` | Céu, sol, neblina e utilitários (da skill `threejs-scene`) |
+| `src/scripts/` | `main.ts` (todas as páginas) e `home.ts` (hero) |
+| `src/styles/main.css` | Sistema visual |
+| `public/img/` | Fotos em WebP (geradas por `scripts/otimizar-imagens.py` a partir de `assets-originais/`) |
+| `lab.html` | Laboratório do 3D (só em dev): `/lab.html?p=0.5&quality=high` congela a cena num ponto do scroll |
+
+## Parâmetros úteis do hero
+
+- `?quality=high|balanced|fast` força um nível de qualidade (o padrão cai sozinho se o aparelho for lento)
+- `?p=0..1` congela a animação num ponto (pra prints)
+
+## Acessibilidade e fallback
+
+- Sem WebGL: o hero vira a foto real do XCA250.
+- Com "reduzir movimento" no sistema: cena 3D parada com a carga no ar, sem rolagem presa.
