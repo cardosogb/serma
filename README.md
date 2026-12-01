@@ -43,6 +43,10 @@ O site é estático: `npm run build` gera a pasta `dist/`, que pode ir para qual
 **Vercel (recomendado):** em vercel.com, entre com o GitHub → *Add New… → Project* → importe
 `cardosogb/serma` → em *Branch*, use o branch do site → *Deploy*. As configurações já estão em
 `vercel.json`. Cada `git push` publica de novo automaticamente.
+Enquanto o site estiver no branch `claude/wizardly-hypatia-wkf6ye` (e não no `main`), defina esse
+branch como produção em *Configurações → Ambientes → Produção → Rastreamento de branch*. A Vercel só
+enxerga deploys feitos depois que o projeto foi conectado: se ela disser que não há implantação para o
+branch, faça um novo push nele.
 
 **Netlify (alternativa):** em netlify.com, *Add new site → Import an existing project* → GitHub →
 `cardosogb/serma`. As configurações já estão em `netlify.toml`.
