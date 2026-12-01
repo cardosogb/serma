@@ -10,17 +10,17 @@ import { Kit, place, lathe, canvasTex, rng } from './kit.js';
 import { U } from './env.js';
 
 // ------------------------------------------------------------------ medidas (m)
-const FRONT_X = 9.0;          // para-choque dianteiro
-const REAR_X = -5.3;          // traseira do chassi
-const AXLES = [7.3, 5.6, -1.2, -2.75];
-const TYRE_R = 0.58, TYRE_W = 0.46;
-const TRACK = 1.02;           // meia bitola (centro do pneu)
-const DECK_Y = 1.62;          // topo da plataforma do chassi
-const CAB = { x0: 6.55, x1: 9.0, y0: 1.05, y1: 3.2, hw: 1.32 };
-const OUTRIGGER_X = [4.35, -4.6];
-const OUTRIGGER_REACH = 2.9;  // quanto cada viga sai para o lado
+export const FRONT_X = 9.0;          // para-choque dianteiro
+export const REAR_X = -5.3;          // traseira do chassi
+export const AXLES = [7.3, 5.6, -1.2, -2.75];
+export const TYRE_R = 0.58, TYRE_W = 0.46;
+export const TRACK = 1.02;           // meia bitola (centro do pneu)
+export const DECK_Y = 1.62;          // topo da plataforma do chassi
+export const CAB = { x0: 6.55, x1: 9.0, y0: 1.05, y1: 3.2, hw: 1.32 };
+export const OUTRIGGER_X = [4.35, -4.6];
+export const OUTRIGGER_REACH = 2.9;  // quanto cada viga sai para o lado
 const SUPER_Y = DECK_Y;       // base da superestrutura
-const PIVOT = new THREE.Vector3(-2.05, 2.32, 0);   // pino da lança, no referencial da superestrutura
+export const PIVOT = new THREE.Vector3(-2.05, 2.32, 0);   // pino da lança, no referencial da superestrutura
 const BOOM_HEEL = -0.9;       // quanto a lança passa para trás do pino
 const BASE_LEN = 12.6;        // seção base (catálogo XCT80: lança principal 12,4 – 48 m)
 const SECTIONS = 5;
@@ -32,17 +32,17 @@ const SLING_H = 3.1;          // do gancho ao topo do contêiner
 export const BRAND = { navy: '#2e2868', navyDeep: '#1d1b3c', teal: '#41aab3', orange: '#eb6625' };
 
 // ------------------------------------------------------------------ materiais
-const paint = new THREE.MeshPhysicalMaterial({ color: '#e6e7e4', roughness: 0.38, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.3 });
-const graphite = new THREE.MeshStandardMaterial({ color: '#2c3036', roughness: 0.55, metalness: 0.35 });
-const steel = new THREE.MeshStandardMaterial({ color: '#8b9097', roughness: 0.32, metalness: 0.9 });
-const chrome = new THREE.MeshStandardMaterial({ color: '#d9dde2', roughness: 0.12, metalness: 1.0 });
-const rubber = new THREE.MeshStandardMaterial({ color: '#16171a', roughness: 0.92 });
-const rimMat = new THREE.MeshStandardMaterial({ color: '#7d838a', roughness: 0.45, metalness: 0.7 });
-const glass = new THREE.MeshPhysicalMaterial({ color: '#0e1622', roughness: 0.06, metalness: 0.2, clearcoat: 1 });
-const red = new THREE.MeshStandardMaterial({ color: '#c3262b', roughness: 0.45, metalness: 0.2 });
-const orange = new THREE.MeshStandardMaterial({ color: BRAND.orange, roughness: 0.42, metalness: 0.15 });
-const cable = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.5, metalness: 0.8 });
-const beacon = new THREE.MeshStandardMaterial({ color: '#ffb066', emissive: BRAND.orange, emissiveIntensity: 0 });
+export const paint = new THREE.MeshPhysicalMaterial({ color: '#e6e7e4', roughness: 0.38, metalness: 0.0, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+export const graphite = new THREE.MeshStandardMaterial({ color: '#2c3036', roughness: 0.55, metalness: 0.35 });
+export const steel = new THREE.MeshStandardMaterial({ color: '#8b9097', roughness: 0.32, metalness: 0.9 });
+export const chrome = new THREE.MeshStandardMaterial({ color: '#d9dde2', roughness: 0.12, metalness: 1.0 });
+export const rubber = new THREE.MeshStandardMaterial({ color: '#16171a', roughness: 0.92 });
+export const rimMat = new THREE.MeshStandardMaterial({ color: '#7d838a', roughness: 0.45, metalness: 0.7 });
+export const glass = new THREE.MeshPhysicalMaterial({ color: '#0e1622', roughness: 0.06, metalness: 0.2, clearcoat: 1 });
+export const red = new THREE.MeshStandardMaterial({ color: '#c3262b', roughness: 0.45, metalness: 0.2 });
+export const orange = new THREE.MeshStandardMaterial({ color: BRAND.orange, roughness: 0.42, metalness: 0.15 });
+export const cable = new THREE.MeshStandardMaterial({ color: '#2a2a2c', roughness: 0.5, metalness: 0.8 });
+export const beacon = new THREE.MeshStandardMaterial({ color: '#ffb066', emissive: BRAND.orange, emissiveIntensity: 0 });
 const headlight = new THREE.MeshStandardMaterial({ color: '#fff8ea', emissive: '#fff1d6', emissiveIntensity: 0.6 });
 
 // faixas zebradas vermelho/branco (cabeça da lança e lateral do chassi)
@@ -56,7 +56,7 @@ const zebra = new THREE.MeshStandardMaterial({ map: zebraTex, roughness: 0.45 })
 
 // ------------------------------------------------------------------ logotipo (svg -> canvas)
 // O logo original é desenhado numa textura assim que carrega; até lá fica um wordmark em texto.
-function logoDecal(w, h, { dark = true, pad = 0.04 } = {}) {
+export function logoDecal(w, h, { dark = true, pad = 0.04 } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const tex = new THREE.CanvasTexture(c);
@@ -83,7 +83,7 @@ function logoDecal(w, h, { dark = true, pad = 0.04 } = {}) {
   return tex;
 }
 
-function decal(tex, w, h) {
+export function decal(tex, w, h) {
   const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   mesh.userData.noAO = true;
@@ -97,7 +97,7 @@ function box(w, h, d, mat, x, y, z, { cast = true, receive = true } = {}) {
   return m;
 }
 // caixa entre dois x, dois y e dois z (mais fácil de ler com as medidas da ficha)
-function slab(x0, x1, y0, y1, z0, z1, mat, opts) {
+export function slab(x0, x1, y0, y1, z0, z1, mat, opts) {
   return box(x1 - x0, y1 - y0, z1 - z0, mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, opts);
 }
 // seção da lança: retângulo de cantos arredondados extrudado ao longo de +X
@@ -115,21 +115,21 @@ function boomSectionGeo(len, h, w, r) {
 }
 const _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 // cilindro unitário (altura 1, eixo Y) posicionado entre a e b
-function stretch(mesh, a, b) {
+export function stretch(mesh, a, b) {
   _d.subVectors(b, a);
   const len = _d.length();
   mesh.position.copy(a).addScaledVector(_d, 0.5);
   mesh.quaternion.copy(_q.setFromUnitVectors(_up, _d.multiplyScalar(1 / (len || 1))));
   mesh.scale.set(1, len, 1);
 }
-function rod(radius, mat, seg = 10) {
+export function rod(radius, mat, seg = 10) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, seg, 1), mat);
   m.castShadow = true;
   return m;
 }
 
 // ------------------------------------------------------------------ chassi (carrier)
-function buildCarrier() {
+export function buildCarrier() {
   const g = new THREE.Group();
   // longarinas e plataforma
   g.add(slab(REAR_X, FRONT_X - 0.25, 0.95, 1.45, -0.62, 0.62, graphite));
@@ -210,7 +210,7 @@ function buildWheels(group) {
 }
 
 // ------------------------------------------------------------------ patolas (outriggers)
-function buildOutriggers() {
+export function buildOutriggers() {
   const legs = [];
   const g = new THREE.Group();
   for (const x of OUTRIGGER_X) {
@@ -234,7 +234,7 @@ function buildOutriggers() {
 }
 
 // ------------------------------------------------------------------ superestrutura e lança
-function buildSuper() {
+export function buildSuper() {
   const g = new THREE.Group();
   g.position.y = SUPER_Y;
   const ringM = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.26, 40), graphite);
@@ -268,7 +268,7 @@ function buildSuper() {
   return g;
 }
 
-function buildBoom() {
+export function buildBoom() {
   const pivot = new THREE.Group();          // gira em Z (ângulo de levantamento)
   pivot.position.copy(PIVOT);
   const secs = [];
@@ -317,7 +317,7 @@ function buildBoom() {
 }
 
 // ------------------------------------------------------------------ moitão, gancho, contêiner
-function buildHook() {
+export function buildHook() {
   const g = new THREE.Group();
   const block = slab(-0.32, 0.32, -0.55, 0.35, -0.26, 0.26, orange); g.add(block);
   for (const s of [-1, 1]) {

@@ -13,68 +13,27 @@
 <!--@header-->
 
 <main id="conteudo">
-  <!-- HERO 3D: o scroll conduz o içamento -->
+  <!-- HERO: o guindaste entra pelo canto e estaciona -->
   <section class="hero" data-hero aria-label="Apresentação">
-    <div class="hero__stage">
-      <div class="hero__poster" style="background-image:url(/img/xcmg-xca250-1600.webp)" role="img" aria-label="Guindaste XCMG XCA250 da frota Sermavil no pátio da empresa"></div>
-      <canvas class="hero__canvas" data-hero-canvas aria-label="Animação 3D: guindaste Sermavil apoia as patolas, ergue a lança e iça um contêiner conforme você rola a página." role="img"></canvas>
-      <div class="hero__shade" aria-hidden="true"></div>
-      <div class="hero__loading" aria-hidden="true"><i></i>Preparando o içamento</div>
-
-      <div class="chapter hero__intro-anim" data-ch="0">
-        <span class="chapter__tag">Serra · ES <b>/</b> desde 1988</span>
-        <h1 class="h-display">Movimentamos o que move a indústria.</h1>
-        <p>Locação de guindastes, transporte de cargas especiais e remoção industrial, com mais de 30 anos resolvendo desafios de içamento com conhecimento e segurança.</p>
-        <div class="actions">
-          <a class="btn" href="%WA%" target="_blank" rel="noopener">%ICON:whatsapp% Solicitar orçamento</a>
-          <a class="btn btn--ghost" href="/frota/">Conheça a frota</a>
-        </div>
+    <div class="hero__grid" aria-hidden="true"></div>
+    <div class="hero__floor" aria-hidden="true"></div>
+    <canvas class="hero__canvas" data-hero-canvas role="img" aria-label="Guindaste Sermavil em 3D chegando pelo canto da página"></canvas>
+    <img class="hero__photo" src="/img/xcmg-xct80-1600.webp" srcset="/img/xcmg-xct80-800.webp 800w, /img/xcmg-xct80-1600.webp 1600w" sizes="60vw" alt="Guindaste XCMG XCT80 da frota Sermavil" width="1600" height="1067">
+    <div class="container hero__content">
+      <span class="hero__tag" data-enter>Serra · ES <b>/</b> desde 1988</span>
+      <h1 class="h-display" data-enter>Movimentamos o que move a indústria.</h1>
+      <p class="hero__lead" data-enter>Locação de guindastes de 30 a 250 t, transporte de cargas especiais e remoção industrial. Mais de 30 anos resolvendo desafios de içamento com conhecimento e segurança.</p>
+      <div class="actions" data-enter>
+        <a class="btn" href="%WA%" target="_blank" rel="noopener">%ICON:whatsapp% Solicitar orçamento</a>
+        <a class="btn btn--ghost" href="/frota/">Conheça a frota</a>
       </div>
-
-      <div class="chapter" data-ch="1">
-        <span class="chapter__tag"><b>01</b> Preparação</span>
-        <h2 class="h2">Estabilidade antes de qualquer içamento.</h2>
-        <p>Patolas abertas, sapatas apoiadas e máquina nivelada. Na Sermavil, segurança é a primeira etapa de toda operação, nunca um detalhe.</p>
-      </div>
-
-      <div class="chapter" data-ch="2">
-        <span class="chapter__tag"><b>02</b> Capacidade</span>
-        <h2 class="h2">Guindastes de 30 a <span class="accent">250 toneladas</span>.</h2>
-        <p>Frota própria com lanças principais de até 75 m e até 112,2 m de lança total, manutenção feita em casa e equipamentos sempre atualizados.</p>
-      </div>
-
-      <div class="chapter" data-ch="3">
-        <span class="chapter__tag"><b>03</b> Planejamento</span>
-        <h2 class="h2">Cada carga com seu projeto de rigging.</h2>
-        <p>Raio, capacidade, lingas e pontos de pega definidos pela equipe técnica antes de a carga sair do chão. Visita técnica e consultoria incluídas.</p>
-      </div>
-
-      <div class="chapter" data-ch="4">
-        <span class="chapter__tag"><b>04</b> Execução</span>
-        <h2 class="h2">Carga no lugar. Projeto no prazo.</h2>
-        <div class="chapter__stats">
-          <div><strong class="num">30+</strong><span>anos de operação</span></div>
-          <div><strong class="num">50+</strong><span>veículos e equipamentos</span></div>
-          <div><strong class="num">93%</strong><span>de clientes satisfeitos</span></div>
-        </div>
-        <div class="actions">
-          <a class="btn" href="%WA%" target="_blank" rel="noopener">%ICON:whatsapp% Falar com a equipe</a>
-          <a class="btn btn--ghost" href="#solucoes">Ver soluções</a>
-        </div>
-      </div>
-
-      <div class="hud" aria-hidden="true">
-        <div class="hud__title"><i></i>Telemetria · XCT80</div>
-        <div class="hud__row">Ângulo <b data-hud="angle">0°</b></div>
-        <div class="hud__row">Lança <b data-hud="length">12,6 m</b></div>
-        <div class="hud__row">Raio <b data-hud="radius">0,0 m</b></div>
-        <div class="hud__row">Gancho <b data-hud="hook">0,0 m</b></div>
-      </div>
-      <nav class="rail" data-rail aria-label="Etapas da animação">
-        <button aria-label="Início"></button><button aria-label="Preparação"></button><button aria-label="Capacidade"></button><button aria-label="Planejamento"></button><button aria-label="Execução"></button>
-      </nav>
-      <div class="scroll-cue" data-cue aria-hidden="true"><i></i>Role para içar</div>
+      <dl class="hero__facts" data-enter>
+        <div><dt>Capacidade</dt><dd>30 – 250 t</dd></div>
+        <div><dt>Frota</dt><dd>50+ equipamentos</dd></div>
+        <div><dt>Sede</dt><dd>15 mil m² · Civit II</dd></div>
+      </dl>
     </div>
+    <div class="scroll-cue" aria-hidden="true"><i></i>Role</div>
   </section>
 
   <!-- SOLUÇÕES -->
