@@ -146,7 +146,9 @@ function toFloat(geo, matrix) {
   g.setIndex(new THREE.BufferAttribute(geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: n }, (_, i) => i), 1));
   return g.applyMatrix4(matrix);
 }
-function mergeChildren(container) {
+// devolve o controle ao navegador entre pedaços de trabalho (nenhuma tarefa longa na abertura)
+const yieldToMain = () => new Promise((r) => ('scheduler' in window && window.scheduler.yield ? window.scheduler.yield().then(r) : setTimeout(r, 0)));
+async function mergeChildren(container) {
   const buckets = new Map();
   for (const m of [...container.children]) {
     if (!m.isMesh || m.userData.keep || Array.isArray(m.material)) continue;
@@ -154,13 +156,17 @@ function mergeChildren(container) {
     if (!buckets.has(m.material)) buckets.set(m.material, []);
     buckets.get(m.material).push(m);
   }
-  for (const [mat, list] of buckets) {
-    if (list.length < 2) continue;
-    const merged = mergeGeometries(list.map((m) => toFloat(m.geometry, m.matrix)), false);
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = mesh.receiveShadow = true;
-    container.add(mesh);
-    list.forEach((m) => m.removeFromParent());
+  for (const [mat, all] of buckets) {
+    if (all.length < 2) continue;
+    for (let i = 0; i < all.length; i += 40) {          // lotes de até 40 peças: cada pedaço leva poucos ms
+      const list = all.slice(i, i + 40);
+      await yieldToMain();
+      const merged = mergeGeometries(list.map((m) => toFloat(m.geometry, m.matrix)), false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = mesh.receiveShadow = true;
+      container.add(mesh);
+      list.forEach((m) => m.removeFromParent());
+    }
   }
 }
 
@@ -213,7 +219,8 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   ropes.forEach((r) => (r.visible = false));
   let ready = false;
 
-  Promise.all([loadCrane(), envReady]).then(async ([{ groups }]) => {
+  performance.mark('g:inicio');
+  Promise.all([loadCrane().then((r) => { performance.mark('g:modelo'); return r; }), envReady.then(() => performance.mark('g:hdri'))]).then(async ([{ groups }]) => {
     // tudo é montado em coordenadas do arquivo (root ainda sem efeito até o 1º quadro)
     const put = (parent, mesh) => { parent.updateMatrixWorld(true); parent.attach(mesh); mesh.castShadow = true; mesh.receiveShadow = true; };
     root.rotation.y = 0; truck.updateMatrixWorld(true);
@@ -244,6 +251,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       if (inCab) return cabPaint;                                                       // carroceria da cabine em dois tons
       return paint;
     };
+    await yieldToMain();
     for (const m of groups.wheel) {
       const ctr = splitWheel(m.geometry);
       m.material = [rimMetal, rubber];
@@ -252,6 +260,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       put(pivot, m); wheels.push(pivot);
       root.add(blob(0.95, 1.7, wc.x, wc.z, 0.85));
     }
+    await yieldToMain();
     for (const m of groups.boom) {
       const b = new THREE.Box3().setFromObject(m);
       const isLuff = b.min.y < 4.7 && b.max.y < 4.7 && b.min.z > -4.2 && b.max.z < 5.0;
@@ -266,7 +275,9 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       for (const m of groups.hook) put(hook, m);
     }
     for (const m of groups.rope) m.visible = false;                                  // os cabos são refeitos ao vivo
-    for (const m of groups.body) { m.material = paintFor(m); put(body, m); }
+    await yieldToMain();
+    let n = 0;
+    for (const m of groups.body) { m.material = paintFor(m); put(body, m); if (++n % 60 === 0) await yieldToMain(); }
     for (const [beamN, jackN, side] of OUTRIGGERS) {
       const beam = byName[beamN], jack = byName[jackN];
       if (beam && jack) { keep(beam); keep(jack); }
@@ -303,11 +314,14 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     root.rotation.y = -Math.PI / 2;
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
-    for (const c of [body, boom, luff, hook]) mergeChildren(c);
+    performance.mark('g:montado');
+    for (const c of [body, boom, luff, hook]) await mergeChildren(c);
+    performance.mark('g:fundido');
     fit();
     // compila todos os shaders antes da entrada (senão cada material novo trava um quadro)
     camera.position.copy(base.pos); camera.lookAt(base.tgt);
     try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+    performance.mark('g:compilado');
     ready = true;
     if (params.has('debug')) window.__hero = { scene, groups, wheels, legs, renderer };
   }).catch((e) => console.error('[guindaste] falhou ao carregar o modelo', e));
@@ -435,7 +449,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     if (!(intro || scrolling || hookMoving || looking || dirty || frames < 3)) return;
     dirty = false;
     renderer.render(scene, camera);
-    if (++frames === 2) onReady();
+    if (++frames === 2) { onReady(); performance.mark('g:visivel'); }
     if (dt < 0.05 && frames > 30) {
       perf.sum += dt; perf.n++;
       if (perf.n >= 45) {
