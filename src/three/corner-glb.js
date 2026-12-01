@@ -41,9 +41,6 @@ const red = weather(new THREE.MeshStandardMaterial({ color: '#c4232a', roughness
 const black = new THREE.MeshStandardMaterial({ color: '#0d0e11', roughness: 0.4, metalness: 0.3 });
 const tail = new THREE.MeshStandardMaterial({ color: '#ff3b2e', emissive: '#ff2a1a', emissiveIntensity: 1.6, roughness: 0.3 });
 const headlamp = new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff4de', emissiveIntensity: 1.4, roughness: 0.2 });
-// insulfilm: vidro fumê escuro que reflete o céu (o modelo só tem as aberturas das janelas)
-const tint = new THREE.MeshPhysicalMaterial({ color: '#0a0e15', roughness: 0.04, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.03,
-  envMapIntensity: 1.8, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
 // listras de segurança vermelho/branco, desenhadas pela posição (não depende do UV do modelo)
 const stripes = weather(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.45 }), { dirt: 0.5 });
 {
@@ -244,13 +241,6 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       d.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; boom.add(d);
     }
     root.add(blob(6.5, 36, 0.2, 0, 0.55));
-    // insulfilm: caixas de vidro fumê por dentro das cabines; aparecem só onde há janela
-    const glassBox = (x0, x1, y0, y1, z0, z1, parent) => {
-      const g = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), tint);
-      g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.renderOrder = 2; parent.add(g); return g;
-    };
-    glassBox(-2.48, 2.85, 2.72, 4.36, -14.02, -11.1, body);              // cabine do motorista
-    glassBox(-2.36, -1.0, 4.42, 7.08, 6.02, 9.55, body);                  // cabine do operador
     // faixa zebrada na borda do deck, nos dois lados
     for (const sd of [-1, 1]) {
       const t = zebraTex.clone(); t.repeat.set(34, 1); t.needsUpdate = true;
