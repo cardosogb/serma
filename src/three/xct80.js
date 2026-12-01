@@ -6,6 +6,7 @@
 // lateral; a cabine de frente reta com a faixa preta da grade; a faixa zebrada ao longo do chassi.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { lathe, canvasTex } from './kit.js';
 import { logoDecal } from './crane.js';
 
@@ -21,19 +22,52 @@ export const DIM = {
   base: 12.6, sections: 5, secMax: 10.0,
 };
 
+// ------------------------------------------------------------------ desgaste
+// Máquina de verdade não é branca de catálogo: poeira sobe do chão, escorre nas laterais e o brilho
+// varia de painel pra painel. Um patch nos materiais padrão escurece e foca a poeira perto do chão,
+// faz manchas verticais de escorrido e varia a rugosidade com ruído. As coordenadas são relativas ao
+// caminhão (uOrigin), então a sujeira não "escorrega" quando ele anda.
+export const WEAR = { uOrigin: { value: new THREE.Vector3() } };
+const NOISE = `
+  float wh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float wn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(mix(wh(i), wh(i+vec3(1,0,0)), f.x), mix(wh(i+vec3(0,1,0)), wh(i+vec3(1,1,0)), f.x), f.y),
+               mix(mix(wh(i+vec3(0,0,1)), wh(i+vec3(1,0,1)), f.x), mix(wh(i+vec3(0,1,1)), wh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+  float wf(vec3 p){ return 0.5*wn(p) + 0.25*wn(p*2.07) + 0.125*wn(p*4.13); }`;
+function weather(mat, { dirt = 1, dust = 0.35, streak = 0.6, rough = 0.16 } = {}) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uOrigin = WEAR.uOrigin;
+    sh.vertexShader = 'varying vec3 vWear;\nuniform vec3 uOrigin;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n  vWear = (modelMatrix * vec4(transformed, 1.0)).xyz - uOrigin;');
+    sh.fragmentShader = 'varying vec3 vWear;\n' + NOISE + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float wN = wf(vWear * 1.7);
+        float wLow = smoothstep(1.5, 0.0, vWear.y) * ${dirt.toFixed(2)};
+        float wStreak = smoothstep(0.62, 0.9, wn(vec3(vWear.x * 7.0, vWear.y * 0.35, vWear.z * 7.0))) * ${streak.toFixed(2)} * smoothstep(0.4, 2.5, vWear.y);
+        vec3 wDust = vec3(0.47, 0.41, 0.34);
+        diffuseColor.rgb *= 0.95 + 0.08 * wN;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * wDust * 1.6, clamp(wLow * (0.55 + 0.45 * wN) * ${dust.toFixed(2)} * 2.0, 0.0, 0.85));
+        diffuseColor.rgb *= 1.0 - 0.12 * wStreak;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + (wN - 0.5) * ${rough.toFixed(2)} + wLow * 0.3, 0.04, 1.0);`);
+  };
+  mat.customProgramCacheKey = () => 'wear' + dirt + dust + streak + rough;
+  return mat;
+}
+
 // ------------------------------------------------------------------ materiais
 const M = {
-  paint: new THREE.MeshPhysicalMaterial({ color: '#eceae4', roughness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.22 }),
-  paintShade: new THREE.MeshStandardMaterial({ color: '#d9d6cf', roughness: 0.5 }),
-  dark: new THREE.MeshStandardMaterial({ color: '#23262c', roughness: 0.55, metalness: 0.3 }),
+  paint: weather(new THREE.MeshPhysicalMaterial({ color: '#e7e4dc', roughness: 0.36, clearcoat: 0.45, clearcoatRoughness: 0.28 })),
+  paintShade: weather(new THREE.MeshStandardMaterial({ color: '#cfccc4', roughness: 0.5 })),
+  dark: weather(new THREE.MeshStandardMaterial({ color: '#25282e', roughness: 0.6, metalness: 0.35 }), { dust: 0.6 }),
   black: new THREE.MeshStandardMaterial({ color: '#121317', roughness: 0.45, metalness: 0.2 }),
   steel: new THREE.MeshStandardMaterial({ color: '#9aa0a7', roughness: 0.3, metalness: 0.9 }),
   chrome: new THREE.MeshStandardMaterial({ color: '#dde1e6', roughness: 0.12, metalness: 1 }),
   rubber: new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.92 }),
-  rim: new THREE.MeshStandardMaterial({ color: '#b7bcc2', roughness: 0.3, metalness: 0.85 }),
+  rim: weather(new THREE.MeshStandardMaterial({ color: '#b3b8be', roughness: 0.34, metalness: 0.85 }), { dust: 0.55, streak: 0 }),
   glass: new THREE.MeshPhysicalMaterial({ color: '#0f1824', roughness: 0.04, metalness: 0.3, clearcoat: 1, envMapIntensity: 1.6 }),
   red: new THREE.MeshStandardMaterial({ color: '#c4232a', roughness: 0.4, metalness: 0.2 }),
-  orange: new THREE.MeshStandardMaterial({ color: '#eb6625', roughness: 0.4, metalness: 0.15 }),
+  orange: weather(new THREE.MeshStandardMaterial({ color: '#d9591f', roughness: 0.48, metalness: 0.2 }), { dirt: 0.4, streak: 0.8 }),
   amber: new THREE.MeshStandardMaterial({ color: '#ffb066', emissive: '#eb6625', emissiveIntensity: 0.6 }),
   lamp: new THREE.MeshStandardMaterial({ color: '#fffaf0', emissive: '#fff3dc', emissiveIntensity: 0.9 }),
   cable: new THREE.MeshStandardMaterial({ color: '#2b2b2e', roughness: 0.45, metalness: 0.85 }),
@@ -61,14 +95,16 @@ const treadTex = canvasTex(512, 64, (g, w, h) => {
   g.fillStyle = '#0b0b0d';
   for (let x = 0; x < w; x += 16) { g.fillRect(x, 0, 7, h * 0.34); g.fillRect(x + 8, h * 0.66, 7, h * 0.34); }
 });
-const tyreMat = new THREE.MeshStandardMaterial({ map: treadTex, roughness: 0.9 });
+const tyreMat = weather(new THREE.MeshStandardMaterial({ map: treadTex, color: '#6b6b6b', roughness: 0.95, envMapIntensity: 0.25 }), { dust: 0.18, streak: 0, rough: 0.05 });
 
 // ------------------------------------------------------------------ utilidades
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
 function mesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; return m; }
 /** caixa entre limites (x0..x1, y0..y1, z0..z1) */
 function slab(x0, x1, y0, y1, z0, z1, mat) {
-  const m = mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
+  const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0), d = Math.abs(z1 - z0);
+  const r = Math.min(0.045, Math.min(w, h, d) * 0.32);
+  const m = mesh(r > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), mat);
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   return m;
 }
@@ -96,7 +132,7 @@ function decal(tex, w, h, x, y, z, side) {
 function fender(r, w) {
   const g = new THREE.CylinderGeometry(r, r, w, 28, 1, true, Math.PI / 2 + 0.45, Math.PI - 0.9);
   g.rotateX(Math.PI / 2);
-  const m = mesh(g, M.paint); m.material = M.paint.clone(); m.material.side = THREE.DoubleSide;
+  const mat = weather(M.paint.clone()); mat.side = THREE.DoubleSide; const m = mesh(g, mat);
   return m;
 }
 
@@ -139,11 +175,15 @@ function buildCab() {
     g.add(slab(x1 - 0.28, x1 - 0.22, 2.5, 2.55, sd * hw, sd * (hw + 0.42), M.black));
     g.add(slab(x1 - 0.32, x1 - 0.2, 1.98, 2.66, sd * (hw + 0.34), sd * (hw + 0.48), M.black));
     // vidro lateral e porta
-    const win = mesh(new THREE.PlaneGeometry(1.25, 0.82), M.glass, false);
-    win.position.set(x0 + 1.15, 2.6, sd * SZ); win.rotation.y = sd > 0 ? 0 : Math.PI; g.add(win);
+    const win = mesh(new THREE.PlaneGeometry(1.15, 0.9), M.glass, false);
+    win.position.set(x1 - 1.18, 2.62, sd * SZ); win.rotation.y = sd > 0 ? 0 : Math.PI; g.add(win);
+    const quarter = mesh(new THREE.PlaneGeometry(0.5, 0.62), M.glass, false);
+    quarter.position.set(x0 + 0.62, 2.72, sd * SZ); quarter.rotation.y = sd > 0 ? 0 : Math.PI; g.add(quarter);
+    g.add(slab(x1 - 1.88, x1 - 1.86, 1.12, 3.12, sd * (hw - 0.01), sd * (hw + 0.012), M.paintShade));   // fresta traseira da porta
+    g.add(slab(x1 - 1.72, x1 - 1.5, 2.02, 2.07, sd * hw, sd * (hw + 0.03), M.chrome));                // maçaneta
     const pillar = slab(x1 - 0.62, x1 - 0.46, 2.12, y1 - 0.1, sd * (hw - 0.02), sd * (hw + 0.012), M.black); g.add(pillar);
     const seam = slab(x0 + 0.42, x0 + 0.44, 1.12, 3.1, sd * (hw - 0.01), sd * (hw + 0.01), M.paintShade); g.add(seam);
-    g.add(decal(logoDecal(512, 128), 1.05, 0.26, x0 + 1.2, 1.62, sd * SZ, sd > 0 ? 0 : Math.PI));
+    g.add(decal(logoDecal(512, 128), 1.0, 0.25, x1 - 1.1, 1.62, sd * SZ, sd > 0 ? 0 : Math.PI));
     // degraus de acesso
     g.add(slab(x0 + 0.55, x0 + 1.05, 0.62, 0.68, sd * (hw - 0.1), sd * (hw + 0.05), M.black));
   }
@@ -367,6 +407,19 @@ function buildHookBlock() {
   return g;
 }
 
+// ------------------------------------------------------------------ sombra de contato
+// mancha escura e macia onde a borracha e o aço encostam no chão: o que "assenta" a máquina
+const blobTex = canvasTex(128, 128, (g, w, h) => {
+  const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  grd.addColorStop(0, 'rgba(0,0,0,0.85)'); grd.addColorStop(0.45, 'rgba(0,0,0,0.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+}, { srgb: false });
+function blob(w, d, x, z, opacity = 0.7) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity, color: 0x000000 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z); m.renderOrder = 1;
+  return m;
+}
+
 // ------------------------------------------------------------------ montagem e poses
 export function buildXCT80() {
   const root = new THREE.Group();
@@ -382,6 +435,13 @@ export function buildXCT80() {
     const w = buildWheel(); w.position.set(x, DIM.tyreR, sd * DIM.track); if (sd < 0) w.rotation.y = Math.PI;
     root.add(w); return w;
   }));
+  // sombras de contato: sob cada pneu e sob o chassi inteiro
+  root.add(blob(DIM.front - DIM.rear + 1.2, 3.6, (DIM.front + DIM.rear) / 2, 0, 0.55));
+  for (const x of DIM.axles) for (const sd of [-1, 1]) root.add(blob(1.5, 0.95, x, sd * DIM.track, 0.9));
+  // luzes laterais âmbar ao longo do chassi e mangueiras hidráulicas na lança
+  for (const x of [-4.6, -2.9, -0.2, 2.6, 4.9]) for (const sd of [-1, 1]) body.add(slab(x - 0.05, x + 0.05, 1.22, 1.3, sd * 1.31, sd * 1.335, M.amber));
+  const hoseGeo = mergeGeometries([0.18, 0.3].map((dz) => strutGeo(new THREE.Vector3(1.2, -0.66, -dz), new THREE.Vector3(10.8, -0.66, -dz), 0.035)));
+  boom.secs[0].holder.add(mesh(hoseGeo, M.black));
   const hook = buildHookBlock();
   const beacon = slab(DIM.cab.x0 + 0.35, DIM.cab.x0 + 0.6, DIM.cab.y1, DIM.cab.y1 + 0.16, 0.7, 0.95, M.amber); body.add(beacon);
 

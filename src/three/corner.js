@@ -4,7 +4,8 @@
 //   ?debug=1  tempo por quadro no console
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildXCT80, DIM, MAT, rod, stretch } from './xct80.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { buildXCT80, DIM, MAT, WEAR, rod, stretch } from './xct80.js';
 
 const params = new URLSearchParams(location.search);
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
@@ -30,25 +31,35 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   const host = canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  // AgX: resposta de câmera mais natural que ACES (menos saturação "de desenho" nos brancos e no laranja)
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
+  // reflexos: começa com o estúdio sintético (instantâneo) e troca pelo HDRI real de um pátio
+  // industrial ao fim da tarde (Poly Haven, CC0) assim que ele carrega
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.6;
+  new HDRLoader().load('/hdri/abandoned_tank_farm_01-1k.hdr', (hdr) => {
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    const env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
+    scene.environment = env; scene.environmentIntensity = 0.85;
+    scene.environmentRotation.y = 2.2;               // o lado claro do céu na frente da cabine
+  });
 
   // chave quente de fim de tarde vindo da frente, recorte turquesa por trás, preenchimento frio
-  const key = new THREE.DirectionalLight('#ffc28c', 3.4);
-  key.position.set(18, 16, -12); key.castShadow = true;
+  const key = new THREE.DirectionalLight('#ffd2a8', 3.6);
+  key.position.set(-4, 22, -16); key.castShadow = true;    // de cima e um pouco de trás: dá volume, a frente fica em meia-luz
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -16, right: 16, top: 14, bottom: -6, near: 1, far: 80 });
-  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 4; key.shadow.blurSamples = 16;
   scene.add(key, key.target);
   const rimL = new THREE.DirectionalLight('#5fc4cc', 2.6); rimL.position.set(-10, 8, 14); scene.add(rimL);
-  scene.add(new THREE.HemisphereLight('#a7b2d6', '#1d1b3c', 0.7));
+  scene.add(new THREE.HemisphereLight('#a7b2d6', '#1d1b3c', 0.32));
+  const fill = new THREE.DirectionalLight('#ffb27a', 0.9); fill.position.set(20, 4, -10); scene.add(fill);   // rebatido quente na frente
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.ShadowMaterial({ color: 0x05040f, opacity: 0.5 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -125,6 +136,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     const vel = (x - prevX) / Math.max(dt, 1e-3), acc = (vel - prevV) / Math.max(dt, 1e-3);
     wheelAngle -= (x - prevX) / DIM.tyreR; prevX = x; prevV = vel;
     truck.position.x = x;
+    WEAR.uOrigin.value.copy(truck.position);
     for (const w of crane.wheels) w.rotation.z = w.rotation.y ? -wheelAngle : wheelAngle;
     if (!reduced) {                                    // suspensão: freada mergulha o nariz, mola devolve
       const target = THREE.MathUtils.clamp(-acc * 0.002, -0.03, 0.03);
