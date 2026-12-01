@@ -35,3 +35,18 @@ npm run preview    # serve dist/ em http://127.0.0.1:4173
 
 - Sem WebGL: o hero vira a foto real do XCA250.
 - Com "reduzir movimento" no sistema: cena 3D parada com a carga no ar, sem rolagem presa.
+
+## Publicar (link para compartilhar)
+
+O site é estático: `npm run build` gera a pasta `dist/`, que pode ir para qualquer hospedagem.
+
+**Vercel (recomendado):** em vercel.com, entre com o GitHub → *Add New… → Project* → importe
+`cardosogb/serma` → em *Branch*, use o branch do site → *Deploy*. As configurações já estão em
+`vercel.json`. Cada `git push` publica de novo automaticamente.
+
+**Netlify (alternativa):** em netlify.com, *Add new site → Import an existing project* → GitHub →
+`cardosogb/serma`. As configurações já estão em `netlify.toml`.
+
+**Antes de ir para o domínio oficial** (sermavil.com.br): remova o cabeçalho `X-Robots-Tag: noindex`
+de `vercel.json` / `netlify.toml`. Ele existe para o link de teste não aparecer no Google como uma
+cópia do site da Sermavil.
