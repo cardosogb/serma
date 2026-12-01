@@ -51,9 +51,9 @@ export function webglAvailable() {
  * createHero(canvas, { reduced, onReady, onFrame })
  * Retorna { setProgress(p), setVisible(bool), dispose() }.
  * @param {HTMLCanvasElement} canvas
- * @param {{ reduced?: boolean, onReady?: () => void, onFrame?: ((p: number, t: any) => void) | null }} [opts]
+ * @param {{ reduced?: boolean, onReady?: () => void, onFrame?: ((p: number, t: any) => void) | null, onTooSlow?: (() => void) | null }} [opts]
  */
-export function createHero(canvas, { reduced = false, onReady = () => {}, onFrame = null } = {}) {
+export function createHero(canvas, { reduced = false, onReady = () => {}, onFrame = null, onTooSlow = null } = {}) {
   const host = canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -87,12 +87,19 @@ export function createHero(canvas, { reduced = false, onReady = () => {}, onFram
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
-  // níveis de qualidade; cai um nível sozinho se os quadros ficarem lentos
-  const TIERS = ['high', 'balanced', 'fast'];
+  // níveis de qualidade. Começa no "balanced" e mede: sobe pro "high" se sobrar folga, desce
+  // (até dois níveis de uma vez) se ficar lento. Se nem o "low" rodar liso, avisa pra trocar pela foto.
+  const TIERS = ['high', 'balanced', 'fast', 'low'];
+  const TIER = {
+    high:     { dpr: 1.75, ao: true,  bloom: true,  shadow: 2048, msaa: 4, clouds: true },
+    balanced: { dpr: 1.25, ao: false, bloom: false, shadow: 2048, msaa: 2, clouds: true },
+    fast:     { dpr: 1.0,  ao: false, bloom: false, shadow: 1024, msaa: 0, clouds: true },
+    low:      { dpr: 0.75, ao: false, bloom: false, shadow: 1024, msaa: 0, clouds: false },
+  };
   const forced = TIERS.includes(params.get('quality')) ? params.get('quality') : null;
   const small = Math.min(innerWidth, innerHeight) < 600;
-  let quality = forced || (small ? 'balanced' : 'high');
-  let pixelRatio = 1;
+  let quality = forced || (small ? 'fast' : 'balanced');
+  let pixelRatio = 1, upgraded = false;
   function resize() {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
     camera.aspect = w / h; camera.fov = fitFov(camera.aspect);
@@ -108,23 +115,33 @@ export function createHero(canvas, { reduced = false, onReady = () => {}, onFram
   }
   function setQuality(q) {
     quality = q;
-    pixelRatio = q === 'high' ? Math.min(devicePixelRatio, 2) : q === 'balanced' ? Math.min(devicePixelRatio, 1.5) : 1;
-    gtao.enabled = q === 'high';
-    const ms = q === 'fast' ? 2048 : 4096;
-    if (env.sun.shadow.mapSize.x !== ms) { env.sun.shadow.mapSize.set(ms, ms); env.sun.shadow.map?.dispose(); env.sun.shadow.map = null; }
+    const t = TIER[q];
+    pixelRatio = Math.min(devicePixelRatio, t.dpr);
+    gtao.enabled = t.ao;
+    bloom.enabled = t.bloom;
+    env.clouds.visible = t.clouds;
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) if (rt.samples !== t.msaa) { rt.samples = t.msaa; rt.dispose(); }
+    if (env.sun.shadow.mapSize.x !== t.shadow) { env.sun.shadow.mapSize.set(t.shadow, t.shadow); env.sun.shadow.map?.dispose(); env.sun.shadow.map = null; }
     resize();
+    if (params.has('debug')) console.info('[hero] qualidade:', q);
   }
   const ro = new ResizeObserver(() => resize());
   ro.observe(host);
   setQuality(quality);
-  const perf = { sum: 0, n: 0, since: 0 };
+  // mede o custo real de cada quadro (só quadros renderizados a toda velocidade)
+  const perf = { sum: 0, n: 0, since: performance.now() / 1000 + 1.0 };   // ignora o 1º segundo (compilação de shaders)
+  let tooSlowReported = false, smoothWindows = 0;
   function watchFrameTime(dt, now) {
-    if (forced || dt > 0.25) return;
+    if (forced || dt > 2 || document.hidden) return;   // >2 s = aba trocada, não lentidão
     perf.sum += dt; perf.n++;
-    if (now - perf.since > 3 && perf.n > 60) {
-      if (perf.sum / perf.n > 1 / 40 && quality !== 'fast') setQuality(TIERS[TIERS.indexOf(quality) + 1]);
-      perf.sum = 0; perf.n = 0; perf.since = now;
-    }
+    if (now - perf.since < 1.0 || perf.n < 4) return;
+    const avg = perf.sum / perf.n, i = TIERS.indexOf(quality);
+    if (params.has('debug')) console.info('[hero]', quality, (avg * 1000).toFixed(1) + ' ms/quadro');
+    perf.sum = 0; perf.n = 0; perf.since = now;
+    if (avg > 1 / 36 && i < TIERS.length - 1) setQuality(TIERS[Math.min(i + (avg > 1 / 20 ? 2 : 1), TIERS.length - 1)]);
+    else if (avg > 1 / 22 && quality === 'low' && !tooSlowReported) { tooSlowReported = true; onTooSlow?.(); }
+    else if (avg < 1 / 55 && !upgraded && i > 0 && !small) { if (++smoothWindows >= 3) { upgraded = true; setQuality(TIERS[i - 1]); } }
+    else smoothWindows = 0;
   }
 
   // progresso: o scroll define o alvo, o quadro aproxima suavemente (sensação de máquina pesada)
@@ -139,12 +156,16 @@ export function createHero(canvas, { reduced = false, onReady = () => {}, onFram
     camera.position.copy(camPos); camera.lookAt(camTgt);
   }
 
-  let frames = 0, last = performance.now() / 1000;
+  let frames = 0, last = performance.now() / 1000, skip = false;
   function frame() {
     raf = requestAnimationFrame(frame);
     const now = performance.now() / 1000;
     const dt = now - last; last = now;
     if (!visible) return;
+    // parado (sem rolar e com a carga assentada) a cena não precisa de 60 fps: renderiza ~30
+    const settled = Math.abs(goal - prog) < 1e-4 && world.settled?.();
+    if (settled && !params.has('record')) { skip = !skip; if (skip) return; }
+    const fullSpeed = !settled;
     U.uTime.value = now;
     const k = reduced ? 1 : 1 - Math.exp(-dt * 4.5);
     prog += (goal - prog) * k;
@@ -155,7 +176,7 @@ export function createHero(canvas, { reduced = false, onReady = () => {}, onFram
     env.update(camera, camTgt);
     composer.render();
     onFrame?.(prog, world.telemetry);
-    watchFrameTime(dt, now);
+    if (fullSpeed) watchFrameTime(dt, now);
     if (++frames === 3) onReady();
   }
 

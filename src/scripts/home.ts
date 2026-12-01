@@ -26,6 +26,7 @@ function scrollProgress() {
 }
 
 let activeCh = 0;
+let photoMode = false;
 function paintChapters(p: number) {
   chapters.forEach((el, i) => {
     const [a, b] = RANGES[i];
@@ -82,7 +83,14 @@ async function start() {
     engine = createHero(canvas, {
       reduced,
       onReady: () => hero.classList.add('is-ready'),
-      onFrame: (p: number, t: Parameters<typeof paintHud>[0]) => { if (!reduced) paintChapters(p); paintHud(t); },
+      onFrame: (p: number, t: Parameters<typeof paintHud>[0]) => { if (!reduced && !photoMode) paintChapters(p); paintHud(t); },
+      // máquina sem fôlego nem no nível mínimo: troca a cena pela foto, mantendo a rolagem e os capítulos
+      onTooSlow: () => {
+        photoMode = true;
+        engine.dispose();
+        hero.classList.add('hero--photo');
+        paintChapters(scrollProgress());
+      },
     });
   } catch (err) {
     console.warn('3D indisponível, usando foto', err);
@@ -90,12 +98,12 @@ async function start() {
     return;
   }
   if (reduced) { engine.setProgress(0.82); return; }   // quadro parado: carga no ar
-  const update = () => engine.setProgress(scrollProgress());
+  const update = () => { const p = scrollProgress(); if (photoMode) paintChapters(p); else engine.setProgress(p); };
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
   update();
   // pausa a renderização quando o hero sai da tela (economiza bateria e GPU)
-  new IntersectionObserver(([e]) => engine.setVisible(e.isIntersecting), { rootMargin: '100px' }).observe(hero);
+  new IntersectionObserver(([e]) => { if (!photoMode) engine.setVisible(e.isIntersecting); }, { rootMargin: '100px' }).observe(hero);
 }
 
 paintChapters(0);

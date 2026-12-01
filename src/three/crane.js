@@ -698,5 +698,7 @@ export function buildCrane() {
     },
     hookPos,
     boxPos: box.position,
+    // carga parada (sem balanço visível)
+    settled: () => hookPos.distanceToSquared(hookPrev) < 1e-8,
   };
 }

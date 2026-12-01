@@ -160,7 +160,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero.is-ready .hero__canvas { opacity: 1; }
 .hero__poster { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 1s; }
 .hero__poster::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 11, 32, .25), rgba(12, 11, 32, .55)); }
-.hero--static .hero__poster { opacity: 1; }
+.hero--static .hero__poster, .hero--photo .hero__poster { opacity: 1; }
+.hero--photo .hero__canvas, .hero--photo .hud { display: none; }
 .hero__shade { position: absolute; inset: 0; pointer-events: none; background:
   linear-gradient(90deg, rgba(12, 11, 32, 0.62) 0%, rgba(12, 11, 32, 0.3) 30%, rgba(12, 11, 32, 0) 52%),
   linear-gradient(0deg, rgba(12, 11, 32, 0.7) 0%, rgba(12, 11, 32, 0) 24%),

@@ -44,7 +44,7 @@ function cloudLayer(height, size) {
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
         return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
-      float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++){ s += a * n(p); p = p * 2.07 + 13.1; a *= 0.5; } return s; }
+      float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ s += a * n(p); p = p * 2.07 + 13.1; a *= 0.5; } return s; }
       void main(){
         vec2 p = vW.xz * uScale + vec2(uTime * (0.004 + uWind * 0.012), uTime * 0.002);
         vec2 q = vec2(fbm(p), fbm(p + 5.2));
@@ -94,7 +94,7 @@ export function createEnvironment(renderer, scene, { preset = 'morning', scale =
 
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = scale * 0.0006;
   sun.shadow.camera.near = 1; sun.shadow.camera.far = scale * 12;
@@ -141,7 +141,7 @@ export function createEnvironment(renderer, scene, { preset = 'morning', scale =
   apply(); regenEnv();
 
   return {
-    sun, hemi, current: preset,
+    sun, hemi, clouds, current: preset,
     set(name, seconds = 2.5) {
       this.current = name;
       from = { ...cur }; for (const k of COL) from[k] = cur[k].clone();
