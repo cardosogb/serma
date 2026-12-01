@@ -138,3 +138,19 @@ form?.addEventListener('submit', (e) => {
   const note = form.querySelector('[data-form-status]');
   if (note) note.textContent = 'Abrimos o WhatsApp com a sua mensagem pronta. É só tocar em enviar.';
 });
+
+// Índice de soluções: a linha em foco (mouse ou teclado) revela a foto correspondente
+const list = document.querySelector<HTMLElement>('[data-services]');
+const media = document.querySelectorAll<HTMLImageElement>('.services__media img');
+if (list && media.length) {
+  const links = [...list.querySelectorAll<HTMLAnchorElement>('a[data-img]')];
+  const show = (key: string) => {
+    media.forEach((img) => img.classList.toggle('is-on', img.dataset.for === key));
+    links.forEach((a) => a.classList.toggle('is-on', a.dataset.img === key));
+  };
+  links.forEach((a) => {
+    a.addEventListener('mouseenter', () => show(a.dataset.img!));
+    a.addEventListener('focus', () => show(a.dataset.img!));
+  });
+  show(links[0].dataset.img!);
+}

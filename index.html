@@ -20,7 +20,6 @@
     <canvas class="hero__canvas" data-hero-canvas role="img" aria-label="Guindaste Sermavil em 3D chegando pelo canto da página"></canvas>
     <img class="hero__photo" src="/img/xcmg-xct80-1600.webp" srcset="/img/xcmg-xct80-800.webp 800w, /img/xcmg-xct80-1600.webp 1600w" sizes="60vw" alt="Guindaste XCMG XCT80 da frota Sermavil" width="1600" height="1067">
     <div class="container hero__content">
-      <span class="hero__tag" data-enter>Serra · ES <b>/</b> desde 1988</span>
       <h1 class="h-display" data-enter>Movimentamos o que move a indústria.</h1>
       <p class="hero__lead" data-enter>Locação de guindastes de 30 a 250 t, transporte de cargas especiais e remoção industrial. Mais de 30 anos resolvendo desafios de içamento com conhecimento e segurança.</p>
       <div class="actions" data-enter>
@@ -30,151 +29,102 @@
       <dl class="hero__facts" data-enter>
         <div><dt>Capacidade</dt><dd>30 – 250 t</dd></div>
         <div><dt>Frota</dt><dd>50+ equipamentos</dd></div>
-        <div><dt>Sede</dt><dd>15 mil m² · Civit II</dd></div>
+        <div><dt>Desde</dt><dd>1988 · Serra, ES</dd></div>
       </dl>
     </div>
     <div class="scroll-cue" aria-hidden="true"><i></i>Role</div>
   </section>
 
-  <!-- SOLUÇÕES -->
-  <section class="section" id="solucoes">
-    <div class="container">
-      <div class="head head--split">
-        <div class="prose">
-          <span class="eyebrow" data-reveal>Nossas soluções</span>
-          <h2 class="h2" data-reveal>Do içamento ao transporte, uma operação só.</h2>
-        </div>
-        <p class="lead" data-reveal>Entendemos a real necessidade do projeto e executamos com equipe própria, frota própria e documentação em dia.</p>
+  <!-- SOLUÇÕES: índice editorial; a foto ao lado troca conforme a linha -->
+  <section class="section services" id="solucoes" aria-labelledby="sol-t">
+    <div class="container services__grid">
+      <div class="services__intro">
+        <h2 class="h2" id="sol-t" data-reveal>Içar, transportar, remover.</h2>
+        <p class="lead" data-reveal>Três serviços, uma equipe técnica e frota própria. A carga sai do chão, viaja e é posicionada no destino sob a mesma responsabilidade.</p>
       </div>
-      <div class="solutions" data-reveal-group>
-        <a class="sol" href="/solucoes/locacao-de-guindastes/" data-reveal>
-          <img src="/img/xcmg-xct80-800.webp" srcset="/img/xcmg-xct80-800.webp 800w, /img/xcmg-xct80-1600.webp 1600w" sizes="(max-width: 980px) 92vw, 33vw" alt="Guindaste XCMG XCT80 da Sermavil" loading="lazy" width="800" height="533">
-          <span class="sol__n">01</span>
-          <h3>Locação de Guindastes</h3>
-          <p>Frota moderna de 30 a 250 t, com operador qualificado e projeto de rigging sob medida.</p>
-          <span class="link-arrow">Saiba mais %ICON:arrow%</span>
-        </a>
-        <a class="sol" href="/solucoes/transporte-de-cargas-pesadas/" data-reveal>
-          <img src="/img/prancha-rebaixada-pescoco-4-eixos-800.webp" srcset="/img/prancha-rebaixada-pescoco-4-eixos-800.webp 800w, /img/prancha-rebaixada-pescoco-4-eixos-1600.webp 1600w" sizes="(max-width: 980px) 92vw, 33vw" alt="Carreta prancha rebaixada da Sermavil" loading="lazy" width="800" height="533">
-          <span class="sol__n">02</span>
-          <h3>Transporte de Cargas Especiais</h3>
-          <p>Pranchas, carga seca, extensiva e lagartixa para cargas pesadas, longas e indivisíveis.</p>
-          <span class="link-arrow">Saiba mais %ICON:arrow%</span>
-        </a>
-        <a class="sol" href="/solucoes/servico-de-remocao/" data-reveal>
-          <img src="/img/operacao-industrial-800.webp" srcset="/img/operacao-industrial-800.webp 800w, /img/operacao-industrial-1600.webp 1600w" sizes="(max-width: 980px) 92vw, 33vw" alt="Operação de remoção industrial da Sermavil" loading="lazy" width="800" height="493">
-          <span class="sol__n">03</span>
-          <h3>Remoção Industrial</h3>
-          <p>Remoção de máquinas e equipamentos com operações seguras, ágeis e planejadas.</p>
-          <span class="link-arrow">Saiba mais %ICON:arrow%</span>
-        </a>
-      </div>
+      <ol class="services__list" data-services>
+        <li data-reveal>
+          <a href="/solucoes/locacao-de-guindastes/" data-img="xcmg-xct80">
+            <span class="services__name">Locação de guindastes</span>
+            <span class="services__spec">30 – 250 t · com operador e projeto de rigging</span>
+            <span class="services__go" aria-hidden="true">%ICON:arrow%</span>
+          </a>
+        </li>
+        <li data-reveal>
+          <a href="/solucoes/transporte-de-cargas-pesadas/" data-img="prancha-rebaixada-pescoco-4-eixos">
+            <span class="services__name">Transporte de cargas especiais</span>
+            <span class="services__spec">Até 75 t · pranchas, carga seca, extensiva, lagartixa</span>
+            <span class="services__go" aria-hidden="true">%ICON:arrow%</span>
+          </a>
+        </li>
+        <li data-reveal>
+          <a href="/solucoes/servico-de-remocao/" data-img="operacao-industrial">
+            <span class="services__name">Remoção industrial</span>
+            <span class="services__spec">Máquinas e equipamentos, dentro da janela de parada</span>
+            <span class="services__go" aria-hidden="true">%ICON:arrow%</span>
+          </a>
+        </li>
+      </ol>
+      <figure class="services__media" aria-hidden="true">
+        <img src="/img/xcmg-xct80-1600.webp" alt="" class="is-on" data-for="xcmg-xct80" width="1600" height="1067" loading="lazy">
+        <img src="/img/prancha-rebaixada-pescoco-4-eixos-1600.webp" alt="" data-for="prancha-rebaixada-pescoco-4-eixos" width="1600" height="1067" loading="lazy">
+        <img src="/img/operacao-industrial-1600.webp" alt="" data-for="operacao-industrial" width="952" height="586" loading="lazy">
+      </figure>
     </div>
   </section>
 
-  <!-- NÚMEROS -->
-  <section class="section section--dark" aria-label="A Sermavil em números">
-    <div class="gridlines" aria-hidden="true"></div>
-    <div class="container">
-      <div class="head">
-        <span class="eyebrow" data-reveal>Escolher a Sermavil</span>
-        <h2 class="h2" data-reveal>É confiar em quem sabe o que está fazendo.</h2>
-      </div>
-      <div class="stats" data-reveal-group>
-        <div data-reveal><strong><span data-count="30">30</span><sup>+</sup></strong><span>anos de experiência em içamento e movimentação de cargas</span></div>
-        <div data-reveal><strong><span data-count="50">50</span><sup>+</sup></strong><span>veículos, equipamentos e complementos para locação e serviços</span></div>
-        <div data-reveal><strong><span data-count="93">93</span><sup>%</sup></strong><span>de satisfação entre os clientes</span></div>
-        <div data-reveal><strong><span data-count="80">80</span><sup>%</sup></strong><span>da energia elétrica que usamos é gerada de forma sustentável</span></div>
-      </div>
+  <!-- ESCALA: a frota inteira numa régua de capacidade -->
+  <section class="scale" aria-labelledby="scale-t">
+    <img class="scale__img" src="/img/guindaste-retrato-1600.webp" srcset="/img/guindaste-retrato-800.webp 800w, /img/guindaste-retrato-1600.webp 815w" sizes="(max-width: 860px) 100vw, 40vw" alt="Guindaste XCMG XCA250 da Sermavil" loading="lazy" width="815" height="1254">
+    <div class="container scale__inner">
+      <h2 class="scale__big" id="scale-t" data-reveal><span>250</span> toneladas</h2>
+      <p class="scale__note" data-reveal>A maior capacidade da frota, num XCMG XCA250 com 112,2 m de lança total. Abaixo dele, mais sete guindastes cobrem a faixa a partir de 30 t, além de guindautos, empilhadeiras e carretas.</p>
+      <div data-reveal><!--@ruler--></div>
+      <a class="link-arrow" href="/frota/" data-reveal>Fichas técnicas da frota %ICON:arrow%</a>
     </div>
   </section>
 
-  <!-- FROTA (prévia) -->
-  <section class="section section--paper2" id="frota">
+  <!-- FROTA: fichas técnicas -->
+  <section class="section section--paper2" id="frota" aria-labelledby="frota-t">
     <div class="container">
       <div class="head head--split">
-        <div class="prose">
-          <span class="eyebrow" data-reveal>Frota própria</span>
-          <h2 class="h2" data-reveal>Equipamento certo para cada carga.</h2>
-        </div>
+        <h2 class="h2" id="frota-t" data-reveal>Frota própria, manutenção em casa.</h2>
         <a class="btn btn--dark" href="/frota/" data-reveal>Ver frota completa %ICON:arrow%</a>
       </div>
       <!--@fleet cats="guindastes,guindautos,empilhadeiras,carretas" limit="3" id="home-frota"-->
     </div>
   </section>
 
-  <!-- RIGGING / DIFERENCIAIS -->
-  <section class="section">
-    <div class="container split">
-      <div class="split__media" data-reveal>
-        <img src="/img/icamento-conteiner-800.webp" alt="Guindaste Sermavil içando contêiner azul no pátio" loading="lazy" width="800" height="600">
-        <div class="split__badge"><strong>250 t</strong><span>maior capacidade da frota<br>XCMG XCA250, lança total de 112,2 m</span></div>
-      </div>
-      <div class="prose">
-        <span class="eyebrow" data-reveal>Projeto de rigging</span>
-        <h2 class="h2" data-reveal>Precisão de engenharia em cada içamento.</h2>
-        <p class="lead" data-reveal>Com foco em segurança e eficiência, a Sermavil desenvolve projetos de rigging sob medida, com time técnico qualificado e equipamentos robustos para atender cada demanda com precisão.</p>
-        <ul class="checks" data-reveal>
-          <li>Visita técnica e consultoria para entender a real necessidade do projeto</li>
-          <li>Manutenção da frota realizada internamente</li>
-          <li>Equipe treinada com frequência e especialistas dedicados</li>
-          <li>Licenças e documentação garantidas para sua empresa operar sem preocupação</li>
-        </ul>
-        <div class="actions" data-reveal><a class="btn btn--dark" href="/solucoes/">Como trabalhamos %ICON:arrow%</a></div>
-      </div>
+  <!-- MÉTODO: a ordem importa, então aqui os números informam -->
+  <section class="method" aria-labelledby="met-t">
+    <div class="method__media"><img src="/img/operacao-estrada-1600.webp" srcset="/img/operacao-estrada-800.webp 800w, /img/operacao-estrada-1600.webp 1280w" sizes="(max-width: 920px) 100vw, 50vw" alt="Equipe Sermavil acompanhando um içamento à beira da rodovia" loading="lazy" width="1280" height="960"></div>
+    <div class="method__body">
+      <h2 class="h2" id="met-t" data-reveal>Antes de a carga sair do chão.</h2>
+      <ol class="steps">
+        <li data-reveal><b>1</b><div><h3>Visita técnica</h3><p>Avaliamos acesso, solo, interferências, peso e pontos de pega no local da operação.</p></div></li>
+        <li data-reveal><b>2</b><div><h3>Projeto de rigging</h3><p>Equipamento, raio, capacidade, lingas e sequência definidos pela equipe técnica.</p></div></li>
+        <li data-reveal><b>3</b><div><h3>Execução</h3><p>Equipe própria e treinada, máquina revisada em oficina própria, licenças e documentação em dia.</p></div></li>
+      </ol>
     </div>
   </section>
 
-  <!-- SETORES -->
-  <section class="section section--navy" aria-label="Setores atendidos">
-    <div class="gridlines" aria-hidden="true"></div>
-    <div class="container split">
-      <div class="prose">
-        <span class="eyebrow" data-reveal>Onde atuamos</span>
-        <h2 class="h2" data-reveal>Presentes nos setores que movem o Espírito Santo.</h2>
-        <p class="lead" data-reveal>Da celulose ao porto, do petróleo à siderurgia: operações onde cada tonelada e cada minuto contam.</p>
-      </div>
-      <ul class="chips" data-reveal-group>
-        <li class="chip" data-reveal>Papel e celulose</li>
-        <li class="chip" data-reveal>Petróleo e gás</li>
-        <li class="chip" data-reveal>Energia</li>
-        <li class="chip" data-reveal>Metalmecânica</li>
-        <li class="chip" data-reveal>Mineração</li>
-        <li class="chip" data-reveal>Siderurgia</li>
-        <li class="chip" data-reveal>Portos</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- CLIENTES -->
-  <section class="section section--tight">
+  <!-- SETORES: respiro tipográfico -->
+  <section class="section sectors" aria-labelledby="set-t">
     <div class="container">
-      <div class="head head--center">
-        <span class="eyebrow" data-reveal>Clientes</span>
-        <h2 class="h2" data-reveal>Quem já confiou no nosso trabalho.</h2>
-      </div>
-      <div class="clients" data-reveal><img src="/img/clientes.webp" alt="Logotipos de empresas clientes da Sermavil, entre elas CSN, Cesan, Log-In, Aliança, Simec e Texcal" loading="lazy" width="1088" height="352"></div>
+      <h2 class="sectors__lead" id="set-t" data-reveal>Içamos para quem move o Espírito Santo:</h2>
+      <p class="sectors__list" data-reveal>Papel e celulose <i>/</i> Petróleo e gás <i>/</i> Energia <i>/</i> Metalmecânica <i>/</i> Mineração <i>/</i> Siderurgia <i>/</i> Portos</p>
+      <img class="sectors__clients" src="/img/clientes.webp" alt="Logotipos de empresas clientes da Sermavil, entre elas CSN, Cesan, Log-In, Aliança, Simec e Texcal" loading="lazy" width="1088" height="352" data-reveal>
     </div>
   </section>
 
-  <!-- HISTÓRIA -->
-  <section class="section section--dark" aria-label="Nossa história">
-    <div class="gridlines" aria-hidden="true"></div>
+  <!-- HISTÓRIA: escala real do tempo -->
+  <section class="section section--dark" aria-labelledby="hist-t">
     <div class="container">
       <div class="head head--split">
-        <div class="prose">
-          <span class="eyebrow" data-reveal>Nossa história</span>
-          <h2 class="h2" data-reveal>Mais de três décadas levantando o que importa.</h2>
-        </div>
-        <a class="btn btn--ghost" href="/quem-somos/" data-reveal>Conheça a Sermavil %ICON:arrow%</a>
+        <h2 class="h2" id="hist-t" data-reveal>Mais de três décadas no mesmo ofício.</h2>
+        <a class="btn btn--ghost" href="/quem-somos/" data-reveal>Nossa história %ICON:arrow%</a>
       </div>
-      <ol class="timeline" data-reveal-group>
-        <li data-reveal><strong class="num">1988</strong><p>Fundação da Sermavil Serviços e Montagens, com sistemas hidráulicos para guindastes veiculares.</p></li>
-        <li data-reveal><strong class="num">1990</strong><p>Portfólio ampliado com peças, equipamentos hidráulicos e implementos rodoviários.</p></li>
-        <li data-reveal><strong class="num">1994</strong><p>Entrada na locação de guindastes e guindautos hidráulicos: a verdadeira vocação.</p></li>
-        <li data-reveal><strong class="num">2002</strong><p>Primeiro conjunto de transporte: nasce a Sermavil Locação de Guindastes e Transporte.</p></li>
-        <li data-reveal><strong class="num">Hoje</strong><p>Mais de 50 veículos e equipamentos numa sede de 15 mil m² no Civit II, em Serra.</p></li>
-      </ol>
+      <!--@timeline-->
     </div>
   </section>
 

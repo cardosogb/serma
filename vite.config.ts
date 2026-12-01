@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { readdirSync, statSync } from 'node:fs';
 import { resolve, relative, join } from 'node:path';
-import { header, footer, headExtras, fleet, ctaBand, pageHero, waLink, ICON, SITE } from './site/layout';
+import { header, footer, headExtras, fleet, ctaBand, pageHero, capacityRuler, timeline, waLink, ICON, SITE } from './site/layout';
 
 const root = __dirname;
 
@@ -32,6 +32,8 @@ function layout(): Plugin {
           .replace('<!--@footer-->', footer())
           .replace(/<!--@pagehero (\{[\s\S]*?\})-->/g, (_, json) => pageHero(JSON.parse(json)))
           .replace(/<!--@fleet([^>]*)-->/g, (_, a) => { const o = attrs(a); return fleet((o.cats || 'guindastes').split(','), Number(o.limit || 0), o.id || 'frota'); })
+          .replace('<!--@ruler-->', capacityRuler())
+          .replace(/<!--@timeline-->/g, () => timeline())
           .replace(/<!--@cta([^>]*)-->/g, (_, a) => { const o = attrs(a); return ctaBand(o.title, o.text); })
           .replace(/%WA(?::([^%]+))?%/g, (_, msg) => waLink(msg))
           .replace(/%TEL%/g, SITE.tel)

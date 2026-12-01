@@ -223,34 +223,83 @@ export function fleet(cats: string[], limit = 0, id = 'frota') {
   return `<div class="fleet-block" data-tabs>${tabs}${panels}</div>`;
 }
 
-export function ctaBand(title = 'Tem uma carga para movimentar?', text = 'Conte o que precisa içar, transportar ou remover. Nossa equipe técnica responde com a solução e o orçamento.') {
+export function ctaBand(title = 'Qual é a carga?', text = 'Peso, dimensões, raio e altura de içamento. Com isso nossa equipe técnica indica o equipamento e monta o plano.') {
   return `
-<section class="section section--tight" aria-label="Solicitar orçamento">
-  <div class="container">
-    <div class="cta" data-reveal>
-      <div class="cta__img"><img src="/img/icamento-conteiner-800.webp" alt="" loading="lazy" width="800" height="600"></div>
-      <div class="prose">
-        <span class="eyebrow">Orçamento</span>
-        <h2 class="h2">${title}</h2>
-        <p class="muted" style="color:rgba(255,255,255,.75)">${text}</p>
-        <div class="cta__contact">Ou ligue: <a href="${SITE.telHref}">${SITE.tel}</a></div>
-      </div>
-      <div class="actions">
-        <a class="btn" href="${waLink()}" target="_blank" rel="noopener">${ICON.whatsapp} Falar no WhatsApp</a>
-        <a class="btn btn--ghost" href="/contato/">Enviar mensagem</a>
-      </div>
+<section class="closing" aria-label="Solicitar orçamento">
+  <img class="closing__img" src="/img/icamento-conteiner-1600.webp" srcset="/img/icamento-conteiner-800.webp 800w, /img/icamento-conteiner-1600.webp 850w" sizes="(max-width: 860px) 100vw, 55vw" alt="Guindaste Sermavil içando um contêiner no pátio" loading="lazy" width="850" height="637">
+  <div class="container closing__inner">
+    <h2 class="closing__title" data-reveal>${title}</h2>
+    <p class="closing__text" data-reveal>${text}</p>
+    <a class="closing__phone" href="${SITE.telHref}" data-reveal><span>Ligue</span>${SITE.tel}</a>
+    <div class="actions" data-reveal>
+      <a class="btn" href="${waLink()}" target="_blank" rel="noopener">${ICON.whatsapp} Falar no WhatsApp</a>
+      <a class="btn btn--ghost" href="/contato/">Enviar mensagem</a>
     </div>
   </div>
 </section>`;
 }
 
-export function pageHero({ crumbs, eyebrow, title, lead, img }: { crumbs: [string, string][]; eyebrow: string; title: string; lead: string; img: string }) {
+// ------------------------------------------------------------------ régua de capacidade (dados reais da frota)
+/** Espalha rótulos em até `levels` alturas para não colidirem (posições em 0..1). */
+function stagger(xs: number[], minGap: number, levels = 3) {
+  const lastAt: number[] = Array(levels).fill(-1);
+  return xs.map((x) => {
+    let lvl = lastAt.findIndex((l) => x - l >= minGap);
+    if (lvl < 0) lvl = lastAt.indexOf(Math.min(...lastAt));
+    lastAt[lvl] = x;
+    return lvl;
+  });
+}
+
+export function capacityRuler() {
+  const MAX = 250;
+  const cranes = (frota.itens as Item[]).filter((x) => x.cat === 'guindastes').sort((a, b) => a.cap - b.cap);
+  const xs = cranes.map((c) => c.cap / MAX);
+  const lv = stagger(xs, 0.085);
+  const ticks = Array.from({ length: MAX / 10 + 1 }, (_, i) => i * 10);
+  return `
+<figure class="ruler" aria-label="Capacidade nominal dos guindastes da frota, de 30 a 250 toneladas">
+  <div class="ruler__marks">
+    ${cranes.map((c, i) => `<div class="ruler__mark${i === cranes.length - 1 ? ' is-end' : ''}" style="--x:${xs[i].toFixed(4)};--lv:${lv[i]}" title="${c.marca} ${c.modelo}"><b>${fmtCap(c.cap)} t</b><span>${c.modelo.replace('_', ' ')}</span></div>`).join('')}
+  </div>
+  <div class="ruler__scale" aria-hidden="true">
+    ${ticks.map((t) => `<i style="--x:${(t / MAX).toFixed(4)}"${t % 50 === 0 ? ` class="is-major" data-t="${t}"` : ''}></i>`).join('')}
+  </div>
+  <figcaption>Capacidade nominal (t) · guindastes da frota própria</figcaption>
+</figure>`;
+}
+
+// ------------------------------------------------------------------ linha do tempo proporcional
+const MARCOS: [number, string, string][] = [
+  [1988, '1988', 'Fundação da Sermavil Serviços e Montagens: sistemas hidráulicos para guindastes veiculares.'],
+  [1990, '1990', 'Peças, equipamentos hidráulicos e implementos rodoviários entram no portfólio.'],
+  [1994, '1994', 'Começa a locação de guindastes e guindautos hidráulicos.'],
+  [2002, '2002', 'Primeiro conjunto de transporte: cavalo mecânico 1634 e carreta carga seca Randon.'],
+  [new Date().getFullYear(), 'Hoje', 'Mais de 50 veículos e equipamentos numa sede de 15 mil m² no Civit II, em Serra.'],
+];
+export function timeline() {
+  const y0 = MARCOS[0][0], y1 = MARCOS[MARCOS.length - 1][0];
+  const xs = MARCOS.map(([y]) => (y - y0) / (y1 - y0));
+  const lv = stagger(xs, 0.09, 2);
+  const years = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i);
+  return `
+<div class="years">
+  <div class="years__axis" aria-hidden="true">
+    ${years.map((y) => `<i style="--x:${((y - y0) / (y1 - y0)).toFixed(4)}"${y % 10 === 0 ? ' class="is-major"' : ''}></i>`).join('')}
+    ${MARCOS.map(([, label], i) => `<b style="--x:${xs[i].toFixed(4)};--lv:${lv[i]}">${label}</b>`).join('')}
+  </div>
+  <ol class="years__list">
+    ${MARCOS.map(([, label, text]) => `<li data-reveal><strong>${label}</strong><p>${text}</p></li>`).join('')}
+  </ol>
+</div>`;
+}
+
+export function pageHero({ crumbs, title, lead, img }: { crumbs: [string, string][]; eyebrow?: string; title: string; lead: string; img: string }) {
   return `
 <section class="page-hero">
   <img class="page-hero__img" src="/img/${img}-1600.webp" srcset="/img/${img}-800.webp 800w, /img/${img}-1600.webp 1600w" sizes="100vw" alt="" fetchpriority="high" width="1600" height="1000">
   <div class="container">
     <ol class="crumbs" aria-label="Você está em"><li><a href="/">Início</a></li>${crumbs.map(([h, t], i) => `<li>${i === crumbs.length - 1 ? `<span aria-current="page">${t}</span>` : `<a href="${h}">${t}</a>`}</li>`).join('')}</ol>
-    <span class="eyebrow">${eyebrow}</span>
     <h1 class="h1">${title}</h1>
     <p class="lead">${lead}</p>
   </div>
