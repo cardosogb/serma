@@ -185,8 +185,8 @@ dl, dd { margin: 0; }
 @keyframes cue { to { top: 110%; } }
 @media (max-width: 860px) {
   .hero { align-items: flex-start; }
-  .hero__content { padding-top: calc(var(--nav-h) + 30vh); padding-bottom: 40px; gap: 18px; }
-  .hero__floor { bottom: auto; top: calc(var(--nav-h) + 27vh); }
+  .hero__content { padding-top: calc(42vh + 28px); padding-bottom: 40px; gap: 18px; }
+  .hero__floor { bottom: auto; top: 36%; }
   .hero__grid { mask-image: radial-gradient(90% 40% at 60% 22%, #000 10%, transparent 75%); }
   .hero__facts { flex-wrap: wrap; }
   .hero__facts div { padding-right: 16px; margin-right: 16px; }

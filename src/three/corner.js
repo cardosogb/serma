@@ -1,50 +1,20 @@
-// Hero "de canto": o guindaste Sermavil de perfil entra pela borda direita do site, freia e fica
-// ali, vivo (giroflex, gancho balançando). Sem céu nem pátio: fundo da página, luz de estúdio e
-// a sombra no chão. Reaproveita as peças do modelo em crane.js.
-//   ?debug=1  mostra no console o tempo por quadro
+// Hero: o XCT80 da Sermavil chega pela direita, apoia as patolas e ergue a lança, que sai pelo
+// topo da tela com o cabo e o gancho descendo. Ao rolar a página, o gancho sobe (içamento).
+// Fundo transparente (a página é o fundo), luz de estúdio nas cores da marca e sombra no chão.
+//   ?debug=1  tempo por quadro no console
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { lathe, canvasTex } from './kit.js';
-import {
-  buildCarrier, buildOutriggers, buildSuper, buildBoom, buildHook, stretch, rod,
-  AXLES, TYRE_R, TYRE_W, TRACK, OUTRIGGER_REACH, PIVOT,
-  rubber, rimMat, chrome, paint, cable, beacon,
-} from './crane.js';
+import { buildXCT80, DIM, MAT, rod, stretch } from './xct80.js';
 
 const params = new URLSearchParams(location.search);
-const ease = (t) => 1 - Math.pow(1 - t, 3);
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+// rampa hidráulica: começa e termina devagar, sem quique
+const hyd = (a, b, t) => { const k = clamp01((t - a) / (b - a)); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
 
-// pneu com sulcos desenhados (sem eles a roda girando parece parada)
-const treadTex = canvasTex(512, 64, (g, w, h) => {
-  g.fillStyle = '#1b1c1f'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#0d0d0f';
-  for (let x = 0; x < w; x += 16) { g.fillRect(x, 0, 7, h * 0.32); g.fillRect(x + 8, h * 0.68, 7, h * 0.32); }
-}, { repeat: [1, 1] });
-const tyreMat = new THREE.MeshStandardMaterial({ map: treadTex, roughness: 0.9 });
-
-function wheel() {
-  const g = new THREE.Group();
-  const pts = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = (i / 16) * Math.PI;
-    pts.push([TYRE_R - 0.16 + Math.sin(a) * 0.16, -TYRE_W / 2 + (1 - Math.cos(a)) * TYRE_W / 2]);
-  }
-  const tyre = new THREE.Mesh(lathe([[TYRE_R - 0.2, -TYRE_W / 2], ...pts, [TYRE_R - 0.2, TYRE_W / 2]], 40), tyreMat);
-  tyre.rotation.x = Math.PI / 2; tyre.castShadow = true; g.add(tyre);
-  const rim = new THREE.Mesh(lathe([[0.001, 0.1], [0.12, 0.12], [0.16, 0.08], [0.33, 0.09], [0.36, 0.14], [0.38, 0.14], [0.38, -0.14], [0.001, -0.14]], 32), rimMat);
-  rim.rotation.x = Math.PI / 2; g.add(rim);
-  // porcas da roda: é o que deixa ver a roda girando
-  const nutGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.05, 6);
-  nutGeo.rotateX(Math.PI / 2);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const n = new THREE.Mesh(nutGeo, chrome);
-    n.position.set(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.135); g.add(n);
-  }
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 20), chrome);
-  cap.rotation.x = Math.PI / 2; cap.position.z = 0.14; g.add(cap);
-  return g;
-}
+// roteiro da chegada (segundos)
+const T = { drive: 2.6, outA: 2.8, outB: 3.7, jackA: 3.5, jackB: 4.2, luffA: 4.2, luffB: 7.0, extA: 5.0, extB: 7.6 };
+const POSE = { luff: THREE.MathUtils.degToRad(68), ext: 0.34 };
 
 export function webglAvailable() {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
@@ -52,7 +22,7 @@ export function webglAvailable() {
 
 /**
  * createCornerTruck(canvas, { reduced, onReady, safeLeft })
- * safeLeft(): px a partir da esquerda que a frente do caminhão não pode invadir (fim do texto).
+ * safeLeft(): px a partir da esquerda que o caminhão não pode invadir (fim do texto).
  * @param {HTMLCanvasElement} canvas
  * @param {{ reduced?: boolean, onReady?: () => void, safeLeft?: () => number }} [opts]
  */
@@ -61,111 +31,85 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.6;
 
-  // luz de estúdio nas cores da marca: chave quente (fim de tarde) e recorte turquesa por trás
-  const key = new THREE.DirectionalLight('#ffc08a', 3.2);
-  key.position.set(14, 12, -10); key.castShadow = true;
+  // chave quente de fim de tarde vindo da frente, recorte turquesa por trás, preenchimento frio
+  const key = new THREE.DirectionalLight('#ffc28c', 3.4);
+  key.position.set(18, 16, -12); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 10, bottom: -4, near: 1, far: 60 });
+  Object.assign(key.shadow.camera, { left: -16, right: 16, top: 14, bottom: -6, near: 1, far: 80 });
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
   scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight('#41aab3', 2.4); rim.position.set(-8, 6, 12); scene.add(rim);
-  scene.add(new THREE.HemisphereLight('#9aa6c8', '#1d1b3c', 0.6));
+  const rimL = new THREE.DirectionalLight('#5fc4cc', 2.6); rimL.position.set(-10, 8, 14); scene.add(rimL);
+  scene.add(new THREE.HemisphereLight('#a7b2d6', '#1d1b3c', 0.7));
 
-  // chão invisível que só recebe a sombra
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.ShadowMaterial({ color: 0x05040f, opacity: 0.55 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.ShadowMaterial({ color: 0x05040f, opacity: 0.5 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-  // ---------------------------------------------------------------- o caminhão
-  const truck = new THREE.Group(); scene.add(truck);
-  const body = new THREE.Group(); truck.add(body);          // carroceria (balança na suspensão)
-  body.add(buildCarrier());
-  const outr = buildOutriggers(); body.add(outr.group);
-  for (const L of outr.legs) {                              // patolas recolhidas
-    L.beam.position.z = L.s * (1.35 - OUTRIGGER_REACH);
-    L.pad.position.set(0, 0.78 - 1.17, L.jz); L.piston.visible = false;
-  }
-  const sup = buildSuper(); body.add(sup);
-  const boom = buildBoom(); sup.add(boom.pivot);
-  const luffBarrel = rod(0.21, paint, 16), luffRod = rod(0.13, chrome, 16);
-  sup.add(luffBarrel, luffRod);
-  const LIFT_A = new THREE.Vector3(0.2, 0.75, 0);
-  const wheels = AXLES.flatMap((x) => [-1, 1].map((s) => {
-    const w = wheel(); w.position.set(x, TYRE_R, s * TRACK); if (s < 0) w.rotation.y = Math.PI;
-    truck.add(w); return w;
-  }));
-  scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
-  ground.castShadow = false;
+  const crane = buildXCT80();
+  const truck = crane.root; scene.add(truck);
+  scene.add(crane.hook);
+  const ropes = [rod(0.024, MAT.cable, 6), rod(0.024, MAT.cable, 6)]; scene.add(...ropes);
 
-  // moitão e cabos em coordenadas do mundo
-  const hook = buildHook(); scene.add(hook);
-  const ropeA = rod(0.022, cable, 6), ropeB = rod(0.022, cable, 6); scene.add(ropeA, ropeB);
+  // ---------------------------------------------------------------- câmera com enquadramento automático
+  // direção fixa (3/4 de frente, pelo lado esquerdo do caminhão); a distância e o deslocamento são
+  // calculados pra o caminhão ocupar a fração pedida da tela e parar depois do texto
+  const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 400);
+  const VIEW_DIR = new THREE.Vector3(14, -0.4, -31).normalize();       // câmera à frente e do lado -z, um pouco abaixo: a lança se impõe
+  const FRONT = new THREE.Vector3(DIM.front + 0.45, 0.25, -1.2);     // canto do para-choque (lado da câmera)
+  const REAR = new THREE.Vector3(DIM.rear, 0.25, -1.25);
+  const base = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+  let layout = 'wide', dpr = Math.min(devicePixelRatio, 1.75);
+  const v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
 
-  // ---------------------------------------------------------------- câmera
-  // de lado e um pouco à frente, lente longa: o caminhão fica de perfil, com a frente apontando
-  // para o texto e a traseira cortada pela borda da tela
-  const camera = new THREE.PerspectiveCamera(22, 1, 0.5, 300);
-  // enquadramentos por formato de tela: posição da câmera e alvo (m)
-  const SHOTS = {
-    wide:   { fov: 22, cam: [18.5, 3.0, -34], tgt: [11.6, 4.4, 0] },    // caminhão no canto inferior direito
-    square: { fov: 24, cam: [17, 3.2, -38],   tgt: [9.6, 3.8, 0] },
-    tall:   { fov: 30, cam: [14, 2.4, -32],   tgt: [8.0, -2.6, 0] },   // celular: caminhão em cima, texto embaixo
-  };
-  const CAM = new THREE.Vector3(), TGT = new THREE.Vector3();
-  let layout = 'wide';
-  function resize() {
-    const w = host.clientWidth, h = host.clientHeight;
-    const a = w / h;
+  function project(p) { v.copy(p).project(camera); return v; }
+  function fit() {
+    const w = host.clientWidth, h = host.clientHeight, a = w / h;
     layout = a > 1.15 ? 'wide' : a > 0.8 ? 'square' : 'tall';
-    const shot = SHOTS[layout];
-    CAM.set(...shot.cam); TGT.set(...shot.tgt);
-    camera.aspect = a; camera.fov = shot.fov; camera.updateProjectionMatrix();
-    // garante que a ponta da lança (com o gancho) pare depois do texto, em qualquer largura de tela
-    if (layout !== 'tall') {
-      camera.position.copy(CAM); camera.lookAt(TGT); camera.updateMatrixWorld();
-      const tip = new THREE.Vector3(11.4, 2.2, 0).project(camera);
-      const px = (tip.x + 1) / 2 * w, safe = safeLeft() + 28;
-      if (px < safe) {
-        const halfW = CAM.distanceTo(TGT) * Math.tan(THREE.MathUtils.degToRad(shot.fov / 2)) * a;
-        const dx = ((safe - px) / w) * 2 * halfW;           // tela à direita = mundo -X: desloca câmera e alvo em +X
-        CAM.x += dx; TGT.x += dx;
-      }
+    camera.aspect = a; camera.fov = layout === 'tall' ? 34 : 26; camera.updateProjectionMatrix();
+    // alvo na tela: x da frente, y do chão (0..1 a partir do topo-esquerda), largura do caminhão
+    const safe = layout === 'tall' ? 0 : (safeLeft() + 36) / w;
+    const goal = layout === 'wide' ? { fx: Math.max(0.42, safe), fy: 0.88, span: 0.66 }
+      : layout === 'square' ? { fx: Math.max(0.3, safe), fy: 0.9, span: 0.8 }
+      : { fx: 0.04, fy: 0.36, span: 1.2 };
+    const center = new THREE.Vector3(2.2, 2.0, 0);
+    let d = 40;
+    for (let i = 0; i < 4; i++) {                       // distância: largura projetada do caminhão
+      camera.position.copy(center).addScaledVector(VIEW_DIR, d); camera.lookAt(center); camera.updateMatrixWorld();
+      const x1 = project(FRONT).x, x2 = project(REAR).x;
+      const span = (x2 - x1) / 2;
+      d *= span / goal.span;
     }
+    for (let i = 0; i < 3; i++) {                       // deslocamento: frente e chão no lugar pedido
+      camera.position.copy(center).addScaledVector(VIEW_DIR, d); camera.lookAt(center); camera.updateMatrixWorld();
+      const p = project(FRONT);
+      const depth = camera.position.distanceTo(FRONT);
+      const halfH = depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), halfW = halfH * a;
+      const dx = ((goal.fx * 2 - 1) - p.x) * halfW, dy = ((1 - goal.fy * 2) - p.y) * halfH;
+      right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
+      center.addScaledVector(right, -dx).addScaledVector(up, -dy);
+    }
+    base.tgt.copy(center); base.pos.copy(center).addScaledVector(VIEW_DIR, d);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   }
-  let dpr = Math.min(devicePixelRatio, 1.75);
-  const ro = new ResizeObserver(resize); ro.observe(host);
-  resize();
+  const ro = new ResizeObserver(fit); ro.observe(host);
 
   // ---------------------------------------------------------------- estado
   const pointer = new THREE.Vector2(), look = new THREE.Vector2();
-  if (!reduced) addEventListener('pointermove', (e) => { pointer.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1); }, { passive: true });
-  let scrollP = 0, scrollS = 0;
-  const DRIVE = 15, INTRO = reduced ? 0 : 2.6;              // entra andando 15 m em 2,6 s
-  let t0 = -1, prevX = -DRIVE, prevV = 0, pitch = 0, pitchV = 0, wheelAngle = 0;
-  const headW = new THREE.Vector3(), hookPos = new THREE.Vector3(), hookPrev = new THREE.Vector3();
-  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+  if (!reduced) addEventListener('pointermove', (e) => pointer.set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), { passive: true });
+  let scrollP = 0, scrollS = 0, t0 = -1, prevX = 0, prevV = 0, pitch = 0, pitchV = 0, wheelAngle = 0;
+  const DRIVE = 16;
+  const headW = new THREE.Vector3(), hookPos = new THREE.Vector3(), hookPrev = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   let hookInit = false, visible = true, raf = 0, frames = 0, last = performance.now() / 1000;
   const perf = { sum: 0, n: 0 };
-
-  function poseBoom(luff) {
-    boom.pivot.rotation.z = luff;
-    truck.updateMatrixWorld(true);
-    const heel = sup.worldToLocal(boom.heel.getWorldPosition(tmp.set(0, 0, 0)));
-    const dir = tmp2.subVectors(heel, LIFT_A); const len = dir.length(); dir.normalize();
-    const end = LIFT_A.clone().addScaledVector(dir, Math.min(4.3, len - 0.4));
-    stretch(luffBarrel, LIFT_A, end);
-    stretch(luffRod, end.clone().addScaledVector(dir, -0.3), heel);
-    boom.tip.getWorldPosition(headW);
-  }
+  fit();
 
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -173,72 +117,75 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     const dt = Math.min(now - last, 0.05); last = now;
     if (!visible) return;
     if (t0 < 0) t0 = now;
-    const t = now - t0;
+    const t = reduced ? 99 : now - t0;
 
-    // entrada: anda da direita pra esquerda e freia
-    const k = INTRO ? Math.min(t / INTRO, 1) : 1;
-    const x = -DRIVE * (1 - ease(k));
-    const v = (x - prevX) / Math.max(dt, 1e-3), acc = (v - prevV) / Math.max(dt, 1e-3);
-    wheelAngle -= (x - prevX) / TYRE_R;
-    prevX = x; prevV = v;
+    // 1) chegada andando e freando
+    const k = clamp01(t / T.drive);
+    const x = -DRIVE * (1 - easeOut(k));
+    const vel = (x - prevX) / Math.max(dt, 1e-3), acc = (vel - prevV) / Math.max(dt, 1e-3);
+    wheelAngle -= (x - prevX) / DIM.tyreR; prevX = x; prevV = vel;
     truck.position.x = x;
-    for (const w of wheels) w.rotation.z = w.rotation.y ? -wheelAngle : wheelAngle;   // o lado espelhado gira ao contrário no eixo local
-
-    // suspensão: a frenagem joga o nariz pra baixo, uma mola amortecida devolve
-    if (!reduced) {
-      const target = THREE.MathUtils.clamp(-acc * 0.0022, -0.035, 0.035);
-      pitchV += ((target - pitch) * 60 - pitchV * 9) * dt;
-      pitch += pitchV * dt;
-      body.rotation.z = pitch;
-      body.position.y = Math.sin(now * 29) * 0.0025 * (k >= 1 ? 1 : 0.3);   // motor em marcha lenta
+    for (const w of crane.wheels) w.rotation.z = w.rotation.y ? -wheelAngle : wheelAngle;
+    if (!reduced) {                                    // suspensão: freada mergulha o nariz, mola devolve
+      const target = THREE.MathUtils.clamp(-acc * 0.002, -0.03, 0.03);
+      pitchV += ((target - pitch) * 60 - pitchV * 9) * dt; pitch += pitchV * dt;
+      crane.body.rotation.z = pitch;
     }
 
-    // rolagem: ao sair do hero a lança começa a subir, como quem vai trabalhar
-    scrollS += (scrollP - scrollS) * (reduced ? 1 : 1 - Math.exp(-dt * 6));
-    poseBoom(THREE.MathUtils.degToRad(-1 + 20 * scrollS));
+    // 2) patolas, 3) lança sobe e estende; rolagem: lança baixa um pouco e o gancho sobe
+    scrollS += (scrollP - scrollS) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
+    const luff = -0.017 + (POSE.luff + 0.017) * hyd(T.luffA, T.luffB, t) - THREE.MathUtils.degToRad(6) * scrollS;
+    crane.setPose({ out: hyd(T.outA, T.outB, t), jack: hyd(T.jackA, T.jackB, t), luff, ext: POSE.ext * hyd(T.extA, T.extB, t), slew: 0 });
+    crane.headWorld(headW);
 
-    // gancho: pêndulo (cabo só puxa), reage à freada e ao movimento da lança
-    const ropeLen = 1.25 + 1.4 * scrollS;
+    // gancho: na viagem fica junto à cabeça; com a lança no alto desce até ~6 m do chão; ao rolar, sobe
+    const work = hyd(T.luffA + 0.6, T.extB + 0.6, t);
+    const hookY = THREE.MathUtils.lerp(headW.y - 1.1, 6.2 + 7 * scrollS, work);
+    const ropeLen = Math.max(1.1, headW.y - hookY);
     if (!hookInit || reduced) { hookPos.copy(headW); hookPos.y -= ropeLen; hookPrev.copy(hookPos); hookInit = true; }
-    const steps = Math.max(1, Math.round(dt / (1 / 120)));
+    const steps = Math.max(1, Math.round(dt * 120));
     for (let i = 0; i < steps; i++) {
       const h = dt / steps;
-      const vel = tmp.subVectors(hookPos, hookPrev).multiplyScalar(0.985);
-      hookPrev.copy(hookPos); hookPos.add(vel); hookPos.y -= 9.81 * h * h;
+      const vv = tmp.subVectors(hookPos, hookPrev).multiplyScalar(0.986);
+      const vmax = 7 * h; if (vv.length() > vmax) vv.setLength(vmax);
+      hookPrev.copy(hookPos); hookPos.add(vv); hookPos.y -= 9.81 * h * h;
       const d = tmp2.subVectors(hookPos, headW), l = d.length();
-      if (l > ropeLen) hookPos.copy(headW).addScaledVector(d, ropeLen / l);
+      if (l > ropeLen) hookPos.copy(headW).addScaledVector(d, ropeLen / l);   // cabo só puxa
+      if (hookPos.y > headW.y - 1.0) hookPos.y = headW.y - 1.0;
     }
-    hook.position.copy(hookPos);
-    const side = tmp.set(0, 0, 0.12);
-    stretch(ropeA, tmp2.copy(headW).add(side), hookPos.clone().add(side).setY(hookPos.y + 0.3));
-    stretch(ropeB, tmp2.copy(headW).sub(side), hookPos.clone().sub(side).setY(hookPos.y + 0.3));
+    crane.hook.position.copy(hookPos);
+    for (const [i, s] of [[0, 1], [1, -1]]) {
+      tmp.set(0, 0, 0.13 * s);
+      stretch(ropes[i], tmp2.copy(headW).add(tmp), hookPos.clone().add(tmp).setY(hookPos.y + 0.28));
+    }
 
-    beacon.emissiveIntensity = reduced ? 2 : 0.5 + Math.max(0, Math.sin(now * 7.5)) * 6;
+    MAT.amber.emissiveIntensity = reduced ? 2 : 0.5 + Math.max(0, Math.sin(now * 7.5)) * 5.5;
 
-    // câmera acompanha o mouse de leve (profundidade sem distrair)
+    // câmera: enquadramento + leve acompanhamento do mouse
     look.lerp(pointer, reduced ? 0 : 1 - Math.exp(-dt * 3));
-    camera.position.set(CAM.x - look.x * 1.2, CAM.y - look.y * 0.5 + scrollS * 0.8, CAM.z);
-    camera.lookAt(TGT.x, TGT.y + scrollS * 1.2, TGT.z);
+    right.setFromMatrixColumn(camera.matrixWorld, 0);
+    camera.position.copy(base.pos).addScaledVector(right, -look.x * 0.9);
+    camera.position.y += -look.y * 0.4;
+    camera.lookAt(base.tgt);
 
     renderer.render(scene, camera);
     if (++frames === 2) onReady();
 
-    // aparelho lento: reduz a resolução
-    if (dt < 0.05 && frames > 30) {
+    if (dt < 0.05 && frames > 30) {                    // aparelho lento: reduz a resolução
       perf.sum += dt; perf.n++;
       if (perf.n >= 45) {
         const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
-        if (params.has('debug')) console.info('[canto]', (avg * 1000).toFixed(1), 'ms/quadro, dpr', dpr);
-        if (avg > 1 / 40 && dpr > 0.8) { dpr = Math.max(0.75, dpr - 0.5); key.shadow.mapSize.set(1024, 1024); key.shadow.map?.dispose(); key.shadow.map = null; resize(); }
+        if (params.has('debug')) console.info('[guindaste]', (avg * 1000).toFixed(1), 'ms/quadro, dpr', dpr);
+        if (avg > 1 / 40 && dpr > 0.8) { dpr = Math.max(0.75, dpr - 0.5); key.shadow.mapSize.set(1024, 1024); key.shadow.map?.dispose(); key.shadow.map = null; fit(); }
       }
     }
   }
   raf = requestAnimationFrame(frame);
 
   return {
-    setScroll(p) { scrollP = THREE.MathUtils.clamp(p, 0, 1); },
-    setVisible(v) { visible = v; if (v) last = performance.now() / 1000; },
+    setScroll(p) { scrollP = clamp01(p); },
+    setVisible(vis) { visible = vis; if (vis) last = performance.now() / 1000; },
     dispose() { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); pmrem.dispose(); },
-    _debug: { scene, camera, truck },
+    _debug: { scene, camera, crane },
   };
 }
