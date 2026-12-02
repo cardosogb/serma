@@ -48,7 +48,7 @@ def encode(frames, out, width, box):
     w = width - width % 2
     h = round((y1 - y0) * w / (x1 - x0) / 2) * 2
     cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h * 2}', '-r', '24', '-i', '-',
-           '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-g', '4', '-bf', '0',
+           '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-g', '8', '-bf', '0',
            '-movflags', '+faststart', '-an', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for col, A in frames():
