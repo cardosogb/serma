@@ -28,10 +28,8 @@ async function start() {
   new IntersectionObserver(([e]) => truck.setVisible(e.isIntersecting)).observe(hero);
 }
 
-// o 3D só começa depois que a página carregou E a abertura do título terminou (~1,6 s): o carregamento
-// do modelo não disputa processador com a animação de entrada do texto
-const START_AFTER = 1600;
-const whenIdle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200));
-const go = () => setTimeout(() => whenIdle(start), Math.max(0, START_AFTER - performance.now()));
-if (document.readyState === 'complete') go();
-else addEventListener('load', go, { once: true });
+// O download do 3D (código, modelo e ambiente) começa junto com a página: o <head> já pede o modelo e o
+// HDRI com preload, e o módulo é importado na hora. A montagem é feita em pedaços curtos (sem tarefa
+// longa), e a animação do título é só opacidade/deslocamento (GPU), então os dois não disputam quadro.
+// Se o visitante já tiver rolado para baixo quando o 3D ficar pronto, a chegada espera ele voltar.
+start();

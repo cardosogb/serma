@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
 const params = new URLSearchParams(location.search);
+export const HDRI_URL = '/hdri/abandoned_tank_farm_01-512.hdr';   // 512 px basta para reflexo e luz ambiente (¼ do peso do 1k)
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const hyd = (a, b, t) => { const k = clamp01((t - a) / (b - a)); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
 const easeOut = (k) => 1 - Math.pow(1 - k, 3);
@@ -190,7 +191,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.6;
-  const envReady = new HDRLoader().loadAsync('/hdri/abandoned_tank_farm_01-1k.hdr').then((hdr) => {
+  const envReady = new HDRLoader().loadAsync(HDRI_URL).then((hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
     scene.environmentIntensity = 0.85; scene.environmentRotation.y = 2.2;
@@ -223,7 +224,8 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   performance.mark('g:inicio');
   Promise.all([loadCrane().then((r) => { performance.mark('g:modelo'); return r; }), envReady.then(() => performance.mark('g:hdri'))]).then(async ([{ groups }]) => {
     // tudo é montado em coordenadas do arquivo (root ainda sem efeito até o 1º quadro)
-    const put = (parent, mesh) => { parent.updateMatrixWorld(true); parent.attach(mesh); mesh.castShadow = true; mesh.receiveShadow = true; };
+    // attach() já atualiza só a cadeia de pais; atualizar a subárvore inteira a cada peça era O(n²)
+    const put = (parent, mesh) => { parent.attach(mesh); mesh.castShadow = true; mesh.receiveShadow = true; };
     root.rotation.y = 0; truck.updateMatrixWorld(true);
     const byName = {};
     for (const [g, list] of Object.entries(groups)) for (const m of list) byName[m.name] = m;
@@ -314,7 +316,8 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     // dois lados da lança.
     const vinyl = new THREE.MeshPhysicalMaterial({ map: logoDecal(1024, 250), transparent: true, depthWrite: false, roughness: 0.38, clearcoat: 0.35,
       polygonOffset: true, polygonOffsetFactor: -4 });
-    const stick = (parent, at, side, w, h) => {
+    // (cada projeção percorre os triângulos da chapa: entre uma e outra o navegador respira)
+    const stick = async (parent, at, side, w, h) => {
       const rot = new THREE.Euler(0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0), size = new THREE.Vector3(w, h, 0.9);
       const zone = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(1.4, h + 0.4, w + 0.4));
       truck.updateMatrixWorld(true);
@@ -322,15 +325,16 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       for (const m of [...parent.children]) {
         if (!m.isMesh || (m.material !== paint && m.material !== cabPaint)) continue;
         if (!new THREE.Box3().setFromObject(m).intersectsBox(zone)) continue;
+        await yieldToMain();
         const g = new DecalGeometry(m, at, rot, size);
         if (!g.attributes.position.count) continue;
         g.applyMatrix4(inv);                           // a projeção sai em coordenadas do mundo
         const d = keep(new THREE.Mesh(g, vinyl)); d.receiveShadow = true; d.renderOrder = 3; parent.add(d);
       }
     };
-    stick(body, new THREE.Vector3(-2.6, 3.8, -8.35), -1, 4.5, 1.1);       // painel atrás da cabine (emenda das chapas entre o nome e a frase)
-    stick(boom, new THREE.Vector3(-1.1, 5.78, -4.6), -1, 8.0, 1.95);       // lança, lado da câmera
-    stick(boom, new THREE.Vector3(1.35, 5.78, -4.6), 1, 8.0, 1.95);        // lança, outro lado
+    await stick(body, new THREE.Vector3(-2.6, 3.8, -8.35), -1, 4.5, 1.1);       // painel atrás da cabine (emenda das chapas entre o nome e a frase)
+    await stick(boom, new THREE.Vector3(-1.1, 5.78, -4.6), -1, 8.0, 1.95);       // lança, lado da câmera
+    await stick(boom, new THREE.Vector3(1.35, 5.78, -4.6), 1, 8.0, 1.95);        // lança, outro lado
     root.rotation.y = -Math.PI / 2;
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
@@ -351,7 +355,9 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   const VIEW_DIR = new THREE.Vector3(14, -0.4, -31).normalize();
   const FRONT = new THREE.Vector3(14.6, 0.3, -2.7), REAR = new THREE.Vector3(-16.4, 0.3, -2.7);
   const base = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
-  let dpr = Math.min(devicePixelRatio, 2);
+  // densidade de pixels limitada por orçamento: tela grande com dpr 2 desenharia 5+ milhões de pixels por quadro
+  const dprFor = () => Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / Math.max(1, host.clientWidth * host.clientHeight)));
+  let dpr = dprFor(), dprCap = Infinity;
   const v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const project = (p) => v.copy(p).project(camera);
   function fit() {
@@ -378,6 +384,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     base.tgt.copy(center); base.pos.copy(center).addScaledVector(VIEW_DIR, d);
     // ?cam=x,y,z&look=x,y,z: câmera de inspeção (só para verificar detalhes do modelo)
     if (params.has('cam')) { base.pos.set(...params.get('cam').split(',').map(Number)); base.tgt.set(...(params.get('look') || '0,4,0').split(',').map(Number)); camera.fov = Number(params.get('fov') || 30); camera.updateProjectionMatrix(); }
+    dpr = Math.min(dprFor(), dprCap);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     dirty = true;
   }
@@ -479,7 +486,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       if (perf.n >= 45) {
         const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
         if (params.has('debug')) console.info('[guindaste]', (avg * 1000).toFixed(1), 'ms/quadro, dpr', dpr);
-        if (avg > 1 / 40 && dpr > 0.8) { dpr = Math.max(0.75, dpr - 0.5); key.shadow.mapSize.set(1024, 1024); key.shadow.map?.dispose(); key.shadow.map = null; fit(); }
+        if (avg > 1 / 40 && dpr > 0.8) { dprCap = Math.max(0.75, dpr - 0.5); key.shadow.mapSize.set(1024, 1024); key.shadow.map?.dispose(); key.shadow.map = null; fit(); }
       }
     }
   }

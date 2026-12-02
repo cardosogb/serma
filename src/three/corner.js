@@ -43,7 +43,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   // industrial ao fim da tarde (Poly Haven, CC0) assim que ele carrega
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.6;
-  new HDRLoader().load('/hdri/abandoned_tank_farm_01-1k.hdr', (hdr) => {
+  new HDRLoader().load('/hdri/abandoned_tank_farm_01-512.hdr', (hdr) => {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     const env = pmrem.fromEquirectangular(hdr).texture; hdr.dispose();
     scene.environment = env; scene.environmentIntensity = 0.85;

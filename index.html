@@ -6,6 +6,8 @@
   <title>Sermavil · Locação de Guindastes, Içamento e Transporte de Cargas Especiais no ES</title>
   <meta name="description" content="Há mais de 30 anos a Sermavil resolve desafios de içamento e movimentação de cargas no Espírito Santo: locação de guindastes de 30 a 250 t, transporte de cargas especiais e remoção industrial.">
   <!--@head-->
+  <link rel="preload" href="/models/guindaste.glb" as="fetch" type="model/gltf-binary" crossorigin>
+  <link rel="preload" href="/hdri/abandoned_tank_farm_01-512.hdr" as="fetch" crossorigin>
   <script type="module" src="/src/scripts/main.ts"></script>
   <script type="module" src="/src/scripts/home.ts"></script>
 </head>
@@ -19,7 +21,7 @@
     <div class="hero__floor" aria-hidden="true"></div>
     <canvas class="hero__canvas" data-hero-canvas role="img" aria-label="Guindaste Sermavil em 3D chegando pelo canto da página"></canvas>
     <div class="hero__grain" aria-hidden="true"></div>
-    <img class="hero__photo" src="/img/xcmg-xct80-1600.webp" srcset="/img/xcmg-xct80-800.webp 800w, /img/xcmg-xct80-1600.webp 1600w" sizes="60vw" alt="Guindaste XCMG XCT80 da frota Sermavil" width="1600" height="1067">
+    <img class="hero__photo" src="/img/xcmg-xct80-1600.webp" srcset="/img/xcmg-xct80-800.webp 800w, /img/xcmg-xct80-1600.webp 1600w" sizes="60vw" alt="Guindaste XCMG XCT80 da frota Sermavil" width="1600" height="1067" loading="lazy" decoding="async">
     <div class="container hero__content">
       <h1 class="h-display" data-enter>Movimentamos o que move a indústria.</h1>
       <p class="hero__lead" data-enter>Locação de guindastes de 30 a 250 t, transporte de cargas especiais e remoção industrial. Mais de 30 anos resolvendo desafios de içamento com conhecimento e segurança.</p>

@@ -44,8 +44,31 @@ function layout(): Plugin {
   };
 }
 
+// pré-carregamentos: fontes em todas as páginas; na home, o módulo do 3D (carregado com import()) é
+// pedido junto com o HTML, sem esperar o home.js rodar
+function preload3D(): Plugin {
+  return {
+    name: 'sermavil-preload-3d',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const files = Object.values(ctx.bundle);
+        // fontes do alfabeto latino (títulos e texto) pedidas já no <head>: o título aparece na fonte
+        // certa, sem trocar de fonte no meio da animação de entrada
+        const fonts = files.filter((f) => /(exo-2|work-sans)-latin-wght-normal-[\w-]+\.woff2$/.test(f.fileName))
+          .map((f) => `  <link rel="preload" href="/${f.fileName}" as="font" type="font/woff2" crossorigin>\n`).join('');
+        const chunk = html.includes('data-hero-canvas') && files.find((c) => c.type === 'chunk' && c.name === 'corner-glb');
+        const mod = chunk ? `  <link rel="modulepreload" crossorigin href="/${chunk.fileName}">\n` : '';
+        return html.replace('</head>', `${fonts}${mod}</head>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [layout()],
+  plugins: [layout(), preload3D()],
   server: { host: '127.0.0.1', port: 5173 },
   preview: { host: '127.0.0.1', port: 4173 },
   build: {
