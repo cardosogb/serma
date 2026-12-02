@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { loadCrane } from './glbcrane.js';
+import { loadCrane, BAKED_URL } from './glbcrane.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { WEAR, weather } from './xct80.js';
 import { logoDecal } from './crane.js';
 import { canvasTex } from './kit.js';
@@ -79,6 +81,9 @@ const chevronTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#efede8'; g.fillRect(0, 0, w, h); g.fillStyle = '#c4232a';
   for (let y = -h; y < h * 2; y += 92) { g.beginPath(); g.moveTo(0, y); g.lineTo(w / 2, y + 60); g.lineTo(w, y); g.lineTo(w, y + 44); g.lineTo(w / 2, y + 104); g.lineTo(0, y + 44); g.fill(); }
 });
+// nomes dos materiais: o modelo pré-montado (guindaste-pronto.glb) guarda só o nome, e a pintura é
+// recriada aqui
+const PAINTS = { paint, dark, steel, interior, hook: hookMat, navy, red, black, tail, headlamp, stripes, cabPaint };
 function textDecal(lines, w, h, color = '#2e2868') {
   return canvasTex(w, h, (g) => {
     g.clearRect(0, 0, w, h); g.fillStyle = color; g.textBaseline = 'middle';
@@ -90,6 +95,8 @@ function textDecal(lines, w, h, color = '#2e2868') {
 // triângulo vai para o grupo "aro" ou "pneu" pelo raio do seu centro, e cada grupo ganha um material.
 const rubber = weather(new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.9, envMapIntensity: 0.4 }), { dust: 0.3, streak: 0, rough: 0.05 });
 const rimMetal = weather(new THREE.MeshStandardMaterial({ color: '#b9bec4', roughness: 0.32, metalness: 0.85 }), { dust: 0.45, streak: 0 });
+Object.assign(PAINTS, { rubber, rimMetal });
+for (const [k, m] of Object.entries(PAINTS)) m.name = k;
 const splitDone = new WeakSet();
 function splitWheel(geo) {
   geo.computeBoundingBox();
@@ -116,13 +123,28 @@ const blobTex = canvasTex(128, 128, (g, w, h) => {
   grd.addColorStop(0, 'rgba(0,0,0,0.85)'); grd.addColorStop(0.45, 'rgba(0,0,0,0.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grd; g.fillRect(0, 0, w, h);
 }, { srgb: false });
+const BLOBS = new Map();
+const blobMat = (opacity) => BLOBS.get(opacity) || BLOBS.set(opacity, Object.assign(new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity, color: 0x000000 }), { name: 'blob' })).get(opacity);
 function blob(w, d, x, z, opacity) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity, color: 0x000000 }));
-  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); m.renderOrder = 1;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), blobMat(opacity));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.015, z); m.renderOrder = 1; m.userData.op = opacity;
   return m;
 }
-function decal(tex, w, h) {
-  return keep(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 })));
+// adesivos (planos com textura desenhada em canvas): um material por tipo, criado na primeira vez
+const STICKERS = {};
+const stickerMat = (name) => STICKERS[name] ||= (() => {
+  const flat = (map, transparent = true) => new THREE.MeshStandardMaterial({ name, map, transparent, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -4 });
+  if (name === 'zebra') { const t = zebraTex.clone(); t.repeat.set(34, 1); t.needsUpdate = true; return flat(t, false); }
+  if (name === 'chevron') return flat(chevronTex, false);
+  if (name === 'logoWhite') return flat(logoDecal(1024, 256, { dark: false }));
+  if (name === 'logoDoor') return flat(logoDecal(512, 128, { dark: false }));
+  if (name === 'tel') return flat(textDecal([['(27) 3203-4050', 84, 800], ['sermavil.com.br', 52, 600]], 640, 220));
+  // logo "adesivado" que acompanha o relevo da lataria (geometria projetada)
+  if (name === 'vinyl') return new THREE.MeshPhysicalMaterial({ name, map: logoDecal(1024, 250), transparent: true, depthWrite: false, roughness: 0.38, clearcoat: 0.35, polygonOffset: true, polygonOffsetFactor: -4 });
+  throw new Error('adesivo desconhecido: ' + name);
+})();
+function decal(name, w, h) {
+  return keep(new THREE.Mesh(new THREE.PlaneGeometry(w, h), stickerMat(name)));
 }
 function keep(o) { o.userData.keep = true; return o; }
 const _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -210,11 +232,12 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
 
   // hierarquia: truck (anda em X) > root (gira o modelo: frente -Z do arquivo vira +X) > peças
   const truck = new THREE.Group(); scene.add(truck);
-  const root = new THREE.Group(); root.rotation.y = -Math.PI / 2; truck.add(root);
-  const body = new THREE.Group(); root.add(body);                 // sobe quando as sapatas apoiam
-  const boom = new THREE.Group(); boom.position.copy(P_BOOM); body.add(boom);
-  const luff = new THREE.Group(); luff.position.copy(P_LUFF_BASE); body.add(luff);
-  const hook = new THREE.Group(); scene.add(hook);
+  let root = new THREE.Group(); root.rotation.y = -Math.PI / 2; truck.add(root);
+  let body = new THREE.Group(); root.add(body);                 // sobe quando as sapatas apoiam
+  let boom = new THREE.Group(); boom.position.copy(P_BOOM); body.add(boom);
+  let luff = new THREE.Group(); luff.position.copy(P_LUFF_BASE); body.add(luff);
+  let hook = new THREE.Group(); scene.add(hook);
+  root.name = 'sv_root'; body.name = 'sv_body'; boom.name = 'sv_boom'; luff.name = 'sv_luff'; hook.name = 'sv_hook';
   const wheels = [], legs = [];
   let hookTop = new THREE.Vector3(), luffLen0 = P_LUFF_TIP.distanceTo(P_LUFF_BASE);
   const ropes = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), cable); m.castShadow = true; scene.add(m); return m; });
@@ -222,7 +245,55 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
   let ready = false;
 
   performance.mark('g:inicio');
-  Promise.all([loadCrane().then((r) => { performance.mark('g:modelo'); return r; }), envReady.then(() => performance.mark('g:hdri'))]).then(async ([{ groups }]) => {
+  const baking = params.has('bake');
+  // Visita normal: o modelo já vem montado, pintado e com os logos aplicados (guindaste-pronto.glb,
+  // gerado por scripts/montar-guindaste.cjs). Só falta trocar cada material pelo da Sermavil.
+  async function loadBaked() {
+    const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.loadAsync(BAKED_URL);
+    performance.mark('g:modelo');
+    const src = gltf.scene;
+    truck.remove(root); root = src.getObjectByName('sv_root'); truck.add(root);
+    scene.remove(hook); hook = src.getObjectByName('sv_hook'); scene.add(hook);
+    body = root.getObjectByName('sv_body'); boom = root.getObjectByName('sv_boom'); luff = root.getObjectByName('sv_luff');
+    hookTop.fromArray(hook.userData.top);
+    for (const o of [root, hook]) o.traverse((m) => {
+      if (o === root && /^sv_wheel/.test(m.name)) wheels.push(m);
+      if (!m.isMesh) return;
+      const n = m.material.name;
+      if (n === 'blob') { m.material = blobMat(m.userData.op); m.renderOrder = 1; return; }
+      if (STICKERS[n] || ['zebra', 'chevron', 'logoWhite', 'logoDoor', 'tel', 'vinyl'].includes(n)) {
+        m.material = stickerMat(n);
+        if (n === 'vinyl') { m.receiveShadow = true; m.renderOrder = 3; }
+        return;
+      }
+      m.material = PAINTS[n] || paint; m.castShadow = m.receiveShadow = true;
+    });
+    for (const [beamN, jackN, side] of OUTRIGGERS) {
+      const beam = body.getObjectByName(beamN), jack = body.getObjectByName(jackN);
+      if (beam && jack) legs.push({ beam, jack, side, b0: beam.position.clone(), j0: jack.position.clone() });
+    }
+    ropes.forEach((r) => (r.visible = true));
+    performance.mark('g:montado');
+    // a fusão fica para o visitante: no arquivo, peças repetidas (parafusos, rodas) são uma geometria só
+    // reaproveitada; fundidas, cada cópia viraria dados próprios e o download dobraria
+    for (const c of [body, boom, luff, hook]) await mergeChildren(c);
+    performance.mark('g:fundido');
+  }
+  const assembled = baking ? loadCrane().then((r) => { performance.mark('g:modelo'); return assemble(r); }) : loadBaked();
+  Promise.all([assembled, envReady.then(() => performance.mark('g:hdri'))]).then(async () => {
+    fit();
+    // compila todos os shaders antes da entrada (senão cada material novo trava um quadro)
+    camera.position.copy(base.pos); camera.lookAt(base.tgt);
+    try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+    performance.mark('g:compilado');
+    ready = !baking;
+    if (params.has('debug')) window.__hero = { scene, wheels, legs, renderer };
+  }).catch((e) => console.error('[guindaste] falhou ao carregar o modelo', e));
+
+  // Montagem a partir do modelo original (só com ?bake=1, para gerar o guindaste-pronto.glb):
+  // separa as ~470 peças em grupos animáveis, pinta e aplica os logos.
+  async function assemble({ groups }) {
     // tudo é montado em coordenadas do arquivo (root ainda sem efeito até o 1º quadro)
     // attach() já atualiza só a cadeia de pais; atualizar a subárvore inteira a cada peça era O(n²)
     const put = (parent, mesh) => { parent.attach(mesh); mesh.castShadow = true; mesh.receiveShadow = true; };
@@ -258,7 +329,7 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     for (const m of groups.wheel) {
       const ctr = splitWheel(m.geometry);
       m.material = [rimMetal, rubber];
-      const pivot = new THREE.Group();
+      const pivot = new THREE.Group(); pivot.name = 'sv_wheel' + wheels.length;
       const wc = ctr.clone().applyMatrix4(m.matrixWorld); pivot.position.copy(wc); root.add(pivot);
       put(pivot, m); wheels.push(pivot);
       root.add(blob(0.95, 1.7, wc.x, wc.z, 0.85));
@@ -286,36 +357,30 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
       if (beam && jack) { keep(beam); keep(jack); }
       if (beam && jack) legs.push({ beam, jack, side, b0: beam.position.clone(), j0: jack.position.clone() });
     }
-    // logotipo na lança (nos dois lados) e nas portas da cabine
-    for (const sd of [-1, 1]) {
-    }
     root.add(blob(6.5, 36, 0.2, 0, 0.55));
     // faixa zebrada na borda do deck, nos dois lados
     for (const sd of [-1, 1]) {
-      const t = zebraTex.clone(); t.repeat.set(34, 1); t.needsUpdate = true;
-      const st = decal(t, 25.9, 0.16); st.material.transparent = false;
+      const st = decal('zebra', 25.9, 0.16);
       st.position.set(sd < 0 ? -2.525 : 2.905, 2.86, 2.05); st.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(st);
     }
     // chevron na cabeça da lança e logo branco no contrapeso e nas portas (sobre o marinho)
     for (const sd of [-1, 1]) {
-      const c = decal(chevronTex, 0.95, 1.5); c.material.transparent = false;
+      const c = decal('chevron', 0.95, 1.5);
       c.position.set((sd < 0 ? -0.84 : 1.08) - P_BOOM.x, 5.9 - P_BOOM.y, -15.75 - P_BOOM.z); c.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; boom.add(c);
     }
-    const white = logoDecal(1024, 256, { dark: false });
-    const cw = decal(white, 3.6, 0.9); cw.position.set(0.19, 5.2, 12.565); body.add(cw);
+    const cw = decal('logoWhite', 3.6, 0.9); cw.position.set(0.19, 5.2, 12.565); body.add(cw);
     for (const sd of [-1, 1]) {
-      const cs = decal(white, 0.95, 0.24); cs.position.set(sd < 0 ? -2.415 : 2.795, 5.75, 12.0); cs.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(cs);
-      const door = decal(logoDecal(512, 128, { dark: false }), 1.25, 0.31); door.position.set(sd < 0 ? -2.62 : 2.99, 1.55, -12.6);
+      const cs = decal('logoWhite', 0.95, 0.24); cs.position.set(sd < 0 ? -2.415 : 2.795, 5.75, 12.0); cs.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(cs);
+      const door = decal('logoDoor', 1.25, 0.31); door.position.set(sd < 0 ? -2.62 : 2.99, 1.55, -12.6);
       door.rotation.y = sd < 0 ? -Math.PI / 2 : Math.PI / 2; body.add(door);
     }
     // telefone e site na lateral da superestrutura (lado da câmera)
-    const tel = decal(textDecal([['(27) 3203-4050', 84, 800], ['sermavil.com.br', 52, 600]], 640, 220), 3.2, 1.1);
+    const tel = decal('tel', 3.2, 1.1);
     tel.position.set(-2.435, 5.6, 9.9); tel.rotation.y = -Math.PI / 2; body.add(tel);
     // logos "adesivados": projetados sobre a malha da lataria (DecalGeometry), acompanham o relevo
     // das chapas e recebem a mesma luz da pintura. O vinil vale para o painel atrás da cabine e para os
     // dois lados da lança.
-    const vinyl = new THREE.MeshPhysicalMaterial({ map: logoDecal(1024, 250), transparent: true, depthWrite: false, roughness: 0.38, clearcoat: 0.35,
-      polygonOffset: true, polygonOffsetFactor: -4 });
+    const vinyl = stickerMat('vinyl');
     // (cada projeção percorre os triângulos da chapa: entre uma e outra o navegador respira)
     const stick = async (parent, at, side, w, h) => {
       const rot = new THREE.Euler(0, side < 0 ? -Math.PI / 2 : Math.PI / 2, 0), size = new THREE.Vector3(w, h, 0.9);
@@ -339,16 +404,18 @@ export function createCornerTruck(canvas, { reduced = false, onReady = () => {},
     hook.rotation.y = -Math.PI / 2;               // o gancho acompanha a orientação do caminhão
     ropes.forEach((r) => (r.visible = true));
     performance.mark('g:montado');
-    for (const c of [body, boom, luff, hook]) await mergeChildren(c);
     performance.mark('g:fundido');
-    fit();
-    // compila todos os shaders antes da entrada (senão cada material novo trava um quadro)
-    camera.position.copy(base.pos); camera.lookAt(base.tgt);
-    try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
-    performance.mark('g:compilado');
-    ready = true;
-    if (params.has('debug')) window.__hero = { scene, groups, wheels, legs, renderer };
-  }).catch((e) => console.error('[guindaste] falhou ao carregar o modelo', e));
+    hook.userData.top = hookTop.toArray();
+    window.__bake = () => bake();
+  }
+  // exporta root + gancho com materiais trocados por marcadores com o mesmo nome (sem texturas)
+  async function bake() {
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const swap = new Map();
+    const tag = (mt) => swap.get(mt) || swap.set(mt, new THREE.MeshStandardMaterial({ name: mt.name || 'paint' })).get(mt);
+    for (const o of [root, hook]) o.traverse((m) => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(tag) : tag(m.material); });
+    return new GLTFExporter().parseAsync([root, hook], { binary: true });
+  }
 
   // ---------------------------------------------------------------- câmera com enquadramento automático
   const camera = new THREE.PerspectiveCamera(26, 1, 0.5, 600);

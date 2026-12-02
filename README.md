@@ -28,8 +28,20 @@ npm run preview    # serve dist/ em http://127.0.0.1:4173
 
 ## Parâmetros úteis do hero
 
-- `?quality=high|balanced|fast` força um nível de qualidade (o padrão cai sozinho se o aparelho for lento)
-- `?p=0..1` congela a animação num ponto (pra prints)
+- `?t=10` congela a animação no segundo indicado (pra prints)
+- `?debug=1` mostra no console o tempo por quadro e a densidade de pixels
+- `?cam=x,y,z&look=x,y,z&fov=30` câmera de inspeção
+
+## Modelo 3D pré-montado
+
+O site carrega `public/models/guindaste-pronto.glb`, já separado em partes animáveis, pintado e com os
+logos aplicados. Ele é gerado a partir do original `public/models/guindaste.glb` pela função
+`assemble` de `src/three/corner-glb.js`. Mudou a montagem, a pintura ou os logos? Gere de novo:
+
+```bash
+npm run dev
+npm run montar-guindaste
+```
 
 ## Acessibilidade e fallback
 

@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export const MODEL_URL = '/models/guindaste.glb';
+export const MODEL_URL = '/models/guindaste.glb';          // original otimizado (só para montar)
+export const BAKED_URL = '/models/guindaste-pronto.glb';   // já montado: é o que o site carrega
 
 const box = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3();
 
