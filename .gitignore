@@ -8,3 +8,4 @@ dist
 .claude/skills/impeccable/scripts/bin/
 .impeccable/config.local.json
 .taste-skill/
+__pycache__/
