@@ -3,6 +3,11 @@
 import '../styles/main.css';
 
 document.documentElement.classList.remove('no-js');
+
+// recarregar a página volta ao topo (o navegador, por padrão, devolve à posição anterior e o
+// visitante perde a abertura). Links com âncora (/frota/#guindautos) continuam indo para a seção.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) scrollTo(0, 0);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ------------------------------------------------------------ navegação
