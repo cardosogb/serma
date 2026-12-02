@@ -162,6 +162,10 @@ dl, dd { margin: 0; }
 .hero__floor::after { content: ''; position: absolute; right: 0; top: 0; width: 46%; height: 26vh; background: linear-gradient(180deg, rgba(65, 170, 179, .06), transparent); }
 .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s; }
 .hero.is-ready .hero__canvas { opacity: 1; }
+/* protótipo /?hero=video: o vídeo recortado ocupa o canto direito, apoiado na linha do chão */
+.hero--video .hero__canvas { inset: auto -3vw 9% auto; width: min(66vw, 1180px); height: auto; transform: translateX(7%); transition: opacity 1s var(--ease), transform 1.8s var(--ease); }
+.hero--video.is-ready .hero__canvas { transform: none; }
+@media (max-width: 860px) { .hero--video .hero__canvas { inset: calc(var(--nav-h) + 3vh) -8vw auto auto; width: 116vw; } }
 /* granulação de lente e vinheta: tiram o "pixel perfeito" do 3D, aproximam de fotografia */
 .hero__grain { position: absolute; inset: 0; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
