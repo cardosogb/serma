@@ -15,12 +15,22 @@ void main() {
   gl_FragColor = vec4(c * a, a);
 }`;
 
+import meta from '../data/video-guindaste.json';
+
 type Opts = { reduced: boolean; onReady: () => void };
 
 export async function createVideoHero(canvas: HTMLCanvasElement, { reduced, onReady }: Opts) {
   const small = matchMedia('(max-width: 860px)').matches;
-  const meta = await fetch('/video/guindaste.json').then((r) => r.json()) as { w: number; h: number; dur: number; files: Record<string, string> };
   canvas.style.aspectRatio = `${meta.w} / ${meta.h}`;
+
+  // 1) o primeiro quadro, como imagem com transparência (50–80 kB), aparece na hora no lugar do canvas;
+  //    o vídeo assume quando tiver o primeiro quadro pronto (é o mesmo quadro, a troca não se vê)
+  const poster = small ? meta.poster.sm : meta.poster.lg;
+  const img = new Image(); img.src = poster;
+  img.decode().then(() => {
+    canvas.style.background = `url(${poster}) center / 100% 100% no-repeat`;
+    onReady();
+  }).catch(() => {});
 
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
   if (!gl) throw new Error('sem WebGL');
@@ -34,23 +44,20 @@ export async function createVideoHero(canvas: HTMLCanvasElement, { reduced, onRe
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
 
-  // o arquivo inteiro vai para a memória antes de tocar: a rolagem pede quadros fora de ordem e
-  // nenhum pedido pode esperar pela rede
-  const src = small ? meta.files.sm : meta.files.lg;
-  const blob = await fetch(src).then((r) => r.blob());
+  // 2) o vídeo toca enquanto baixa (sem esperar o arquivo inteiro); quando a abertura termina ele já
+  //    está todo no cache, e a rolagem busca quadros sem depender da rede
   const video = document.createElement('video');
   Object.assign(video, { muted: true, playsInline: true, preload: 'auto', loop: false });
   video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
-  video.src = URL.createObjectURL(blob);
-  await new Promise<void>((res) => video.addEventListener('loadeddata', () => res(), { once: true }));
-  const dur = video.duration || meta.dur;
+  video.src = small ? meta.files.sm : meta.files.lg;
+  const dur = meta.dur;
 
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; last = -1; }
   };
-  let last = -1, visible = true;
+  let last = -1, visible = true, drawn = false;
   new ResizeObserver(resize).observe(canvas);
   const draw = () => {
     if (!visible || video.readyState < 2 || video.currentTime === last) return;
@@ -59,30 +66,33 @@ export async function createVideoHero(canvas: HTMLCanvasElement, { reduced, onRe
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!drawn) { drawn = true; canvas.style.background = ''; onReady(); }
   };
   resize();
 
   // abertura: toca o giro inteiro; depois a rolagem leva o quadro de volta (até 60% do caminho)
-  let intro = !reduced, scroll = 0, shown = 0, ready = false;
+  let intro = !reduced, scroll = 0, shown = 0;
   const end = dur - 0.05;
-  if (reduced) video.currentTime = end;
-  else video.play().catch(() => { intro = false; video.currentTime = end; });
+  const start = () => {
+    if (reduced) { video.currentTime = end; return; }
+    video.play().catch(() => { intro = false; video.currentTime = end; });
+  };
+  if (video.readyState >= 3) start(); else video.addEventListener('canplay', start, { once: true });
   video.addEventListener('ended', () => { intro = false; shown = 0; });
 
   const tick = () => {
     requestAnimationFrame(tick);
-    if (!intro) {
+    if (!intro && video.readyState >= 1) {
       shown += (scroll - shown) * (reduced ? 1 : 0.14);           // suaviza os degraus da roda do mouse
       const t = end - shown * dur * 0.6;
       if (Math.abs(video.currentTime - t) > 1 / 48 && !video.seeking) video.currentTime = t;
     }
     draw();
-    if (!ready && last >= 0) { ready = true; onReady(); }
   };
   requestAnimationFrame(tick);
 
   return {
     setScroll(p: number) { scroll = Math.min(Math.max(p, 0), 1); },
-    setVisible(v: boolean) { visible = v; if (!v && intro) video.pause(); else if (v && intro) video.play().catch(() => {}); },
+    setVisible(v: boolean) { visible = v; if (!v && intro) video.pause(); else if (v && intro && drawn) video.play().catch(() => {}); },
   };
 }

@@ -11,7 +11,7 @@ Do vídeo original (fundo branco) até o MP4 "empilhado" com transparência:
 Junta quadro + máscara em RGBA (borda "desmisturada" do branco e a sombra real do chão recuperada como
 preto semitransparente), recorta pela área útil de todos os quadros e grava dois MP4 empilhados
 (cor em cima, transparência embaixo; GOP curto para a rolagem conseguir buscar quadros rápido) e o
-manifesto guindaste.json. Precisa de numpy, opencv-python-headless e ffmpeg.
+manifesto src/data/video-guindaste.json. Precisa de numpy, opencv-python-headless e ffmpeg.
 """
 import json, os, subprocess, sys
 import cv2
@@ -43,17 +43,21 @@ def rgba(frame, mask):
     return np.clip(col, 0, 1), np.clip(A, 0, 1)
 
 
-def encode(frames, out, width, box):
+def encode(frames, out, width, box, crf=24, poster=None):
     x0, y0, x1, y1 = box
     w = width - width % 2
     h = round((y1 - y0) * w / (x1 - x0) / 2) * 2
     cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h * 2}', '-r', '24', '-i', '-',
-           '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p', '-g', '8', '-bf', '0',
+           '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-pix_fmt', 'yuv420p', '-g', '8', '-bf', '0',
            '-movflags', '+faststart', '-an', out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    for col, A in frames():
+    for i, (col, A) in enumerate(frames()):
         c = cv2.resize(col[y0:y1, x0:x1], (w, h), interpolation=cv2.INTER_AREA)
         a = cv2.resize(A[y0:y1, x0:x1], (w, h), interpolation=cv2.INTER_AREA)
+        if i == 0 and poster:
+            # primeiro quadro como imagem com transparência: aparece na hora, enquanto o vídeo carrega
+            rgba = (np.dstack([c, a]) * 255 + 0.5).astype(np.uint8)[..., [2, 1, 0, 3]]
+            cv2.imwrite(poster, rgba, [cv2.IMWRITE_WEBP_QUALITY, 82])
         # sob o transparente vai a cor da borda do próprio guindaste (a compressão não mistura cor estranha)
         stack = np.vstack([c, np.repeat(a[..., None], 3, axis=2)])
         p.stdin.write((stack * 255 + 0.5).astype(np.uint8).tobytes())
@@ -74,11 +78,13 @@ def main():
     H, W = cv2.imread(os.path.join(src, names[0])).shape[:2]
     pad = 8
     box = (max(0, union[0] - pad), max(0, union[1] - pad), min(W, union[2] + pad), min(H, union[3] + pad))
-    lg = encode(frames, os.path.join(out, 'guindaste-lg.mp4'), min(1280, box[2] - box[0]), box)
-    sm = encode(frames, os.path.join(out, 'guindaste-sm.mp4'), 720, box)
+    lg = encode(frames, os.path.join(out, 'guindaste-lg.mp4'), min(1280, box[2] - box[0]), box, 24, os.path.join(out, 'guindaste-lg.webp'))
+    sm = encode(frames, os.path.join(out, 'guindaste-sm.mp4'), 720, box, 26, os.path.join(out, 'guindaste-sm.webp'))
     meta = {'w': int(lg[0]), 'h': int(lg[1]), 'dur': len(names) / 24, 'box': [int(v) for v in box],
-            'files': {'lg': '/video/guindaste-lg.mp4', 'sm': '/video/guindaste-sm.mp4'}}
-    json.dump(meta, open(os.path.join(out, 'guindaste.json'), 'w'))
+            'files': {'lg': '/video/guindaste-lg.mp4', 'sm': '/video/guindaste-sm.mp4'},
+            'poster': {'lg': '/video/guindaste-lg.webp', 'sm': '/video/guindaste-sm.webp'}}
+    # o script do hero importa os dados direto (sem um pedido a mais na abertura)
+    json.dump(meta, open(os.path.join(os.path.dirname(__file__), '..', 'src', 'data', 'video-guindaste.json'), 'w'))
     print(meta)
 
 

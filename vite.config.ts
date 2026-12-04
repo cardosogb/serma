@@ -44,8 +44,8 @@ function layout(): Plugin {
   };
 }
 
-// pré-carregamentos: fontes em todas as páginas; na home, o módulo do 3D (carregado com import()) é
-// pedido junto com o HTML, sem esperar o home.js rodar
+// pré-carregamentos: fontes em todas as páginas; na home, o nome final do módulo do 3D (carregado com
+// import()) vai para o script de pré-carregamento do <head>
 function preload3D(): Plugin {
   return {
     name: 'sermavil-preload-3d',
@@ -59,9 +59,10 @@ function preload3D(): Plugin {
         // certa, sem trocar de fonte no meio da animação de entrada
         const fonts = files.filter((f) => /(exo-2|work-sans)-latin-wght-normal-[\w-]+\.woff2$/.test(f.fileName))
           .map((f) => `  <link rel="preload" href="/${f.fileName}" as="font" type="font/woff2" crossorigin>\n`).join('');
-        const chunk = html.includes('data-hero-canvas') && files.find((c) => c.type === 'chunk' && c.name === 'corner-glb');
-        const mod = chunk ? `  <link rel="modulepreload" crossorigin href="/${chunk.fileName}">\n` : '';
-        return html.replace('</head>', `${fonts}${mod}</head>`);
+        // o módulo do 3D entra no pré-carregamento escolhido no <head> da home (%HERO3D%)
+        const chunk = files.find((c) => c.type === 'chunk' && c.name === 'corner-glb');
+        if (chunk) html = html.replace('%HERO3D%', `/${chunk.fileName}`);
+        return html.replace('</head>', `${fonts}</head>`);
       },
     },
   };
